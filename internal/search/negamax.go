@@ -14,6 +14,8 @@ const (
 
 	fpMaxDepth = 5
 
+	iirMinDepth = 5
+
 	hpMaxDepth = 4
 	hpScale    = -2048
 
@@ -84,6 +86,11 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 				}
 			}
 		}
+	}
+
+	// internal iterative reductions
+	if isPV && depth >= iirMinDepth && !ttHit {
+		depth--
 	}
 
 	stm := pos.SideToMove
