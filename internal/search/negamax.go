@@ -178,6 +178,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	movePicker := NewMovePicker(ply, ttMove, false, contIndices)
 
 	var quietsTried board.Movelist
+	var noisiesTried board.Movelist
 
 	var score int32
 
@@ -199,6 +200,9 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 		var historyScore int32
 		if isQuiet {
 			historyScore = ss.history.Quiet.Get(stm, from, to)
+		} else {
+			// TODO
+			// historyScore = ss.history.ScoreNoisy(&pos, move)
 		}
 
 		// futility pruning
@@ -318,12 +322,15 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 				depth,
 				bestMove,
 				&quietsTried,
+				&noisiesTried,
 			)
 			break
 		}
 
 		if isQuiet {
 			quietsTried.Add(move)
+		} else {
+			noisiesTried.Add(move)
 		}
 	}
 
