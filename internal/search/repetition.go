@@ -29,19 +29,24 @@ func (k *Keys) IsRepetition(hash uint64, halfmoveClock uint8) bool {
 	return false
 }
 
+// yoinked from Icarus, thank you sp00ph!
+// https://github.com/Sp00ph/icarus/blob/6d7334adba714c5ad7f0ba3dec7617c0a35ad3c9/src/board/mod.rs#L257-L272
 func isInsufficientMaterial(pos *board.Position) bool {
-	pawns := pos.Pieces[board.Pawn]
-	rooks := pos.Pieces[board.Rook]
-	queens := pos.Pieces[board.Queen]
-	if !(pawns | rooks | queens).IsEmpty() {
-		return false
-	}
-
 	knights := pos.Pieces[board.Knight]
 	bishops := pos.Pieces[board.Bishop]
 
-	// impossible to mate with less than 2 minor pieces
-	return (knights | bishops).CountBits() < 2
+	// the position has insufficient mating
+	// material if all conditions are true:
+	// no pawns, rooks or queens
+	// no opposite color bishops
+	// no bishop + knight combo
+	// fewer than 2 knights
+
+	return (bishops.IsEmpty() || knights.IsEmpty()) &&
+		(pos.Pieces[board.Pawn] | pos.Pieces[board.Rook] | pos.Pieces[board.Queen]).IsEmpty() &&
+		((bishops&board.LightSquaresBB == board.EmptyBB) ||
+			(bishops&board.DarkSquaresBB == board.EmptyBB)) &&
+		knights.CountBits() < 2
 }
 
 type Keys struct {
