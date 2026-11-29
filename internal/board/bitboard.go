@@ -11,8 +11,8 @@ const (
 	EmptyBB Bitboard = 0
 
 	EdgesBB        Bitboard = 0xff818181818181ff
-	LightSquaresBB Bitboard = 0x55aa55aa55aa55aa
-	DarkSquaresBB  Bitboard = 0xaa55aa55aa55aa55
+	LightSquaresBB Bitboard = 0xaa55aa55aa55aa55
+	DarkSquaresBB  Bitboard = 0x55aa55aa55aa55aa
 )
 
 var RankBB = [8]Bitboard{
