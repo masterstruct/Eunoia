@@ -14,6 +14,7 @@ type aspirationWindow struct {
 }
 
 func (aw *aspirationWindow) widenDown(score int32) {
+	aw.beta = (aw.alpha + aw.beta) / 2
 	aw.alpha = max(score-aw.delta, -MATE)
 	aw.delta *= 2
 }
