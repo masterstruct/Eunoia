@@ -1,13 +1,14 @@
 package search
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/masterstruct/Eunoia/internal/board"
 )
 
 type TimeManager struct {
-	Stop     bool
+	Stop     atomic.Bool
 	MaxDepth uint16
 
 	// set once in ss.Init and changed with `UpdateMoveOverhead`.
@@ -42,9 +43,6 @@ const (
 )
 
 func (ss *SearchState) hardLimitReached() bool {
-	if ss.Stop {
-		return true
-	}
 	if ss.MaxNodes > 0 && ss.Nodes >= ss.MaxNodes {
 		return true
 	}
@@ -59,8 +57,7 @@ func (ss *SearchState) hardLimitReached() bool {
 }
 
 func (ss *SearchState) softLimitReached() bool {
-	return ss.Stop ||
-		(ss.SoftNodes > 0 && ss.Nodes >= ss.SoftNodes) ||
+	return (ss.SoftNodes > 0 && ss.Nodes >= ss.SoftNodes) ||
 		ss.depth > ss.MaxDepth ||
 		(ss.SoftTime > 0 && time.Since(ss.StartTime) >= ss.scaledSoftTime())
 }
@@ -71,7 +68,7 @@ func (ss *SearchState) ShouldStop(limitType LimitType) bool {
 		return false
 	}
 
-	if ss.Stop {
+	if ss.Stop.Load() {
 		return true
 	}
 
@@ -85,7 +82,7 @@ func (ss *SearchState) ShouldStop(limitType LimitType) bool {
 	}
 
 	if stop {
-		ss.Stop = true
+		ss.Stop.Store(true)
 	}
 	return stop
 }
@@ -127,7 +124,7 @@ type GoLimits struct {
 }
 
 func (tm *TimeManager) resetTimeManager() {
-	tm.Stop = false
+	tm.Stop.Store(false)
 	tm.MaxDepth = MaxPly
 	tm.Nodes = 0
 	tm.MaxNodes = 0
