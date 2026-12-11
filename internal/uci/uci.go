@@ -121,7 +121,7 @@ func Loop(r io.Reader, w io.Writer) {
 
 func (e *engine) cancelSearch() {
 	e.mu.Lock()
-	e.ss.Stop = true
+	e.ss.Stop.Store(true)
 	e.mu.Unlock()
 }
 
