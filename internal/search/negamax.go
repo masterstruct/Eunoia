@@ -106,7 +106,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	}
 	ss.stack[ply].staticEval = staticEval
 
-	improving := ss.improvement(ply, staticEval, inCheck) > 0
+	improving := ss.improving(ply, staticEval, inCheck)
 	var improvingInt32 int32
 	if improving {
 		improvingInt32 = 1
@@ -353,14 +353,15 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	return bestScore
 }
 
-func (ss *SearchState) improvement(ply uint16, staticEval int32, inCheck bool) int32 {
-	if !inCheck && ply >= 2 && isDefined(ss.stack[ply-2].staticEval) {
-		return staticEval - ss.stack[ply-2].staticEval
+func (ss *SearchState) improving(ply uint16, staticEval int32, inCheck bool) bool {
+	if inCheck {
+		return false
+	} else if ply >= 2 && isDefined(ss.stack[ply-2].staticEval) {
+		return staticEval-ss.stack[ply-2].staticEval > 0
+	} else if ply >= 4 && isDefined(ss.stack[ply-4].staticEval) {
+		return staticEval-ss.stack[ply-4].staticEval > 0
 	}
-	if !inCheck && ply >= 4 && isDefined(ss.stack[ply-4].staticEval) {
-		return staticEval - ss.stack[ply-4].staticEval
-	}
-	return 0
+	return true
 }
 
 func rfpMargin(depth int32, improving bool) int32 {
