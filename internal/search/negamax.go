@@ -165,6 +165,10 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 					return score
 				}
 			}
+			// we barely missed the cutoff - reduce!
+			if score >= beta-60 && depth >= 2 {
+				depth--
+			}
 		}
 	}
 
