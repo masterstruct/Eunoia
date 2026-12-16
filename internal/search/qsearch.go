@@ -6,6 +6,7 @@ import (
 )
 
 const (
+	qsLMPMinMoves    = 4
 	qsFutilityMargin = 150
 )
 
@@ -39,10 +40,15 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 	futility := staticEval + qsFutilityMargin
 	bestScore := staticEval
 
-	legalMoves := 0
+	var legalMoves, searchedMoves int32
 	for move := nextMove(); move != board.NullMove; move = nextMove() {
 		legalMoves++
 		if !isMated(bestScore) {
+			// late move pruning
+			if !inCheck && searchedMoves > qsLMPMinMoves {
+				break
+			}
+
 			// futility pruning
 			if futility <= alpha && !see(&pos, move, 1) {
 				bestScore = max(bestScore, futility)
@@ -59,6 +65,7 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 		ss.makeMove(&newPos, move, ply)
 		score := -ss.qsearch(newPos, ply+1, -beta, -alpha)
 		ss.unmakeMove(ply)
+		searchedMoves++
 
 		if ss.ShouldStop(Hard) {
 			return 0

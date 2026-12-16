@@ -170,16 +170,13 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 
 	bestScore := -INF
 	bestMove := board.NullMove
-	legalMoves := 0
-	var searchedMoves int32
+	var legalMoves, searchedMoves, score int32
 	flag := tt.Upper
 
 	contIndices := ss.NewContIndices(ply)
 	movePicker := NewMovePicker(ply, ttMove, false, contIndices)
 
 	var quietsTried board.Movelist
-
-	var score int32
 
 	nextMove := func() board.Move { return movePicker.Next(&pos, ss) }
 	for move := nextMove(); move != board.NullMove; move = nextMove() {
@@ -194,9 +191,8 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 		from := move.From()
 		to := move.To()
 
-		var extension int32
+		var extension, historyScore int32
 
-		var historyScore int32
 		if isQuiet {
 			historyScore = ss.history.Quiet.Get(stm, from, to)
 		}
