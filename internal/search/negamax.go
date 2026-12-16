@@ -322,7 +322,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			break
 		}
 
-		if isQuiet {
+		if isQuiet && bestMove != move {
 			quietsTried.Add(move)
 		}
 	}
