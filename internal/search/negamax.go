@@ -255,10 +255,11 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			}
 		}
 
+		initialNodes := ss.Nodes
+		newDepth := depth + extension - 1
+
 		newPos := pos
 		ss.makeMove(&newPos, move, ply)
-
-		newDepth := depth + extension - 1
 
 		// principal variation search
 		if searchedMoves == 0 {
@@ -287,6 +288,10 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 
 		ss.unmakeMove(ply)
 		searchedMoves++
+
+		if isRoot {
+			ss.rootMoveNodes[from][to] += ss.Nodes - initialNodes
+		}
 
 		if ss.ShouldStop(Hard) {
 			return 0

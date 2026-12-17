@@ -17,6 +17,7 @@ type SearchState struct {
 	depth             uint16
 	selDepth          uint16
 	nmpMinPly         uint16
+	rootMoveNodes     [64][64]uint64
 
 	tt *tt.Table
 	pv *PVTable
@@ -44,6 +45,7 @@ func (ss *SearchState) PrepareForSearch() {
 	ss.bestScore = 0
 	ss.bestMoveStability = 0
 	ss.depth = 1
+	clear(ss.rootMoveNodes[:])
 	ss.resetTimeManager()
 	ss.stack.reset()
 }
@@ -54,6 +56,7 @@ func (ss *SearchState) ClearTables() {
 	ss.history.Clear()
 	ss.corrHist.Clear()
 	ss.stack.reset()
+	clear(ss.rootMoveNodes[:])
 }
 
 // clears ONLY the TT - intended for `setoption name Clear Hash`.

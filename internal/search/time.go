@@ -39,6 +39,9 @@ const (
 	moveStabilityDecay    = 1.5
 	moveStabilityMin      = 0.6
 	moveStabilityMinDepth = 5
+
+	nodeTMBase  = 1.4
+	nodeTMScale = 1.4
 )
 
 func (ss *SearchState) hardLimitReached() bool {
@@ -100,21 +103,33 @@ func (ss *SearchState) updateTM(previousMove board.Move) {
 
 func (ss *SearchState) scaledSoftTime() time.Duration {
 	softTime := ss.SoftTime
-	if ss.depth >= moveStabilityMinDepth {
-		softTime = time.Duration(float64(softTime) * moveStability(ss.bestMoveStability))
-	}
+	bmNodes := ss.rootMoveNodes[ss.bestMove.From()][ss.bestMove.To()]
+	softTime = time.Duration(float64(softTime) *
+		nodeTM(ss.depth, ss.Nodes, bmNodes) *
+		moveStability(ss.depth, ss.bestMoveStability))
 	if ss.MaxTime > 0 {
 		softTime = min(softTime, ss.MaxTime)
 	}
 	return softTime
 }
 
-func moveStability(stability uint8) float64 {
+func moveStability(depth uint16, stability uint8) float64 {
+	if depth < moveStabilityMinDepth {
+		return 1
+	}
 	// not asspulled, tested in desmos
 	// c + a / (1 + bx)
 	// a - head; b - decay; c - min; x - stability
 	// stability starts at 0
 	return moveStabilityMin + (moveStabilityHead / (1 + moveStabilityDecay*float64(stability)))
+}
+
+func nodeTM(depth uint16, totalNodes, bmNodes uint64) float64 {
+	if depth < 4 || bmNodes == 0 {
+		return 1
+	}
+	fraction := float64(bmNodes) / float64(totalNodes)
+	return (nodeTMBase - fraction) * nodeTMScale
 }
 
 type GoLimits struct {
