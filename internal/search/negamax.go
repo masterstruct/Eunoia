@@ -294,11 +294,11 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 
 		if score > bestScore {
 			bestScore = score
-			bestMove = move
 		}
 
 		if score > alpha {
 			alpha = score
+			bestMove = move
 			flag = tt.Exact
 			if isPV {
 				ss.pv.Store(ply, move)
