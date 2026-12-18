@@ -280,7 +280,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 				score = -ss.negamax(newPos, newDepth, ply+1, -alpha-1, -alpha)
 			}
 
-			if isPV && score > alpha && score < beta {
+			if isPV && score > alpha {
 				score = -ss.negamax(newPos, newDepth, ply+1, -beta, -alpha)
 			}
 		}
