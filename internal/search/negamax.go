@@ -177,7 +177,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	contIndices := ss.NewContIndices(ply)
 	movePicker := NewMovePicker(ply, ttMove, false, contIndices)
 
-	var quietsTried board.Movelist
+	quietsTried := board.MoveArray{}
 
 	var score int32
 
