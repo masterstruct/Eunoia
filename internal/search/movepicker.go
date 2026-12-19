@@ -116,18 +116,17 @@ func (mp *MovePicker) genNoisies(pos *board.Position, ss *SearchState) {
 		// TODO: add queen promo bonus
 
 		score = ss.history.ScoreNoisy(pos, move)
+		var mvvlva int32
 		if move.IsCapture() {
-			score += mvvlvaScore(pos.Victim(move), pos.Attacker(move))
+			mvvlva = mvvlvaScore(pos.Victim(move), pos.Attacker(move))
 		}
 
-		scoredMove := move.Score(score)
-
 		if !isGoodNoisy(pos, move) {
-			mp.badNoisies.AddScoredMove(scoredMove)
+			mp.badNoisies.AddScoredMove(move.Score(score + mvvlva))
 			continue
 		}
 
-		mp.movelist.AddScoredMove(scoredMove)
+		mp.movelist.AddScoredMove(move.Score(score + mvvlva*20))
 	}
 }
 
