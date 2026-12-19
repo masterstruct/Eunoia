@@ -23,14 +23,15 @@ func (h *History) ScoreQuiet(pos *board.Position, move board.Move, indices ContI
 }
 
 func (h *History) Update(pos *board.Position, indices ContIndices,
-	depth int32, bestMove board.Move, quietsTried *board.MoveArray) {
+	depth int32, bestMove board.Move, quietsTried *board.Movelist) {
+	// TODO: replace movelist with a cheaper array
 	if bestMove.IsNoisy() {
 		// TODO: noisy history
 	} else {
 		h.applyQuietBonus(pos, indices, depth, bestMove)
 		for i := range quietsTried.Len {
 			// penalize quiets that didn't cause beta cutoff
-			quiet := quietsTried.Moves[i]
+			quiet := quietsTried.Moves[i].Move
 			h.applyQuietMalus(pos, indices, depth, quiet)
 		}
 	}

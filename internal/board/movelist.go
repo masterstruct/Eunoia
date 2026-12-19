@@ -29,16 +29,3 @@ func (ml *Movelist) Remove(index int) {
 func (ml *Movelist) IsEmpty() bool {
 	return ml.Len == 0
 }
-
-// smaller movelist with regular moves
-type MoveArray struct {
-	Moves [32]Move
-	Len   int
-}
-
-func (ml *MoveArray) Add(m Move) {
-	if ml.Len >= 0 && ml.Len < len(ml.Moves) {
-		ml.Moves[ml.Len] = m
-		ml.Len++
-	}
-}
