@@ -85,7 +85,7 @@ func (ss *SearchState) makeMove(pos *board.Position, move board.Move, ply uint16
 	pos.Make(move)
 	ss.Keys.Push(pos.Hash)
 	ss.tt.Prefetch(pos.Hash)
-	ss.Nodes++
+	ss.IncrementNodes()
 }
 
 func (ss *SearchState) unmakeMove(ply uint16) {

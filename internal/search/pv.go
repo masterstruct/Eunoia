@@ -63,7 +63,7 @@ func (ss *SearchState) printPV(w io.Writer, score int32, bound tt.TTFlag) {
 
 	var buf bytes.Buffer
 
-	nodes := ss.Nodes
+	nodes := ss.Nodes()
 
 	elapsed := max(time.Since(ss.StartTime).Milliseconds(), 1)
 	nps := 1000 * nodes / uint64(elapsed)
