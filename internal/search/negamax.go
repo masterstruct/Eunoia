@@ -119,7 +119,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			newPos := pos
 			newPos.MakeNullMove()
 			ss.tt.Prefetch(newPos.Hash)
-			ss.Nodes++
+			ss.IncrementNodes()
 
 			ss.Keys.Push(newPos.Hash)
 			score := -ss.negamax(newPos, reducedDepth, ply+1, -beta, -beta+1)

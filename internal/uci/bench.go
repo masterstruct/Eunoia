@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/masterstruct/Eunoia/internal/board"
+	"github.com/masterstruct/Eunoia/internal/search"
 	"github.com/masterstruct/Eunoia/internal/tt"
 )
 
@@ -17,7 +18,7 @@ type benchResult struct {
 
 func Bench() {
 	eng := newEngine()
-	eng.ss.Init(tt.DefaultSizeMiB)
+	eng.ss.Init(tt.DefaultSizeMiB, &search.Shared{})
 
 	var totalNodes uint64
 	var totalTime time.Duration
@@ -55,7 +56,7 @@ func (e *engine) searchBenchPos() benchResult {
 	e.ss.SearchBestMove(e.pos)
 
 	return benchResult{
-		nodes: e.ss.Nodes,
+		nodes: e.ss.Nodes(),
 		time:  time.Since(start),
 	}
 }

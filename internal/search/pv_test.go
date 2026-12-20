@@ -29,7 +29,7 @@ func BenchmarkPrintPV(b *testing.B) {
 	ss := &SearchState{pv: &pv}
 	ss.depth = 8
 	ss.StartTime = time.Now().Add(-5 * time.Second)
-	ss.Nodes = 25461085
+	ss.Shared.nodes.Store(25461085)
 
 	for b.Loop() {
 		ss.printPV(io.Discard, 38, tt.Exact)
