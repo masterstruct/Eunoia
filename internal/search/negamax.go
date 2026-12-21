@@ -24,6 +24,8 @@ const (
 	fpBase  = 100
 	fpScale = 50
 
+	seeMaxDepth = 9
+
 	seDoubleExtMargin = 20
 )
 
@@ -220,7 +222,8 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 		} else {
 			seeThreshold = seeNoisyScale * depth
 		}
-		if !isRoot && !isMated && !see(&pos, move, seeThreshold) {
+		if !isRoot && !isMated && depth <= seeMaxDepth &&
+			!see(&pos, move, seeThreshold) {
 			continue
 		}
 
