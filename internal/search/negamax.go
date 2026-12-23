@@ -58,33 +58,21 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	singularSearch := singular != board.NullMove
 
 	// TT lookup
-	ttHit := false
+	ttEntry, ttHit := ss.tt.Probe(pos.Hash)
 	ttMove := board.NullMove
 	ttFlag := tt.Lower
-	var ttDepth int32
 	ttScore := -INF
-	if !singularSearch {
-		entry := ss.tt.Probe(pos.Hash)
-		ttHit = pos.Hash == entry.Key
-		if ttHit {
-			ttMove = entry.Move
-			ttFlag = entry.Flag
-			ttScore = scoreFromTT(entry.Score, ply)
-			ttDepth = int32(entry.Depth)
-			if !isPV && ttDepth >= depth {
-				switch ttFlag {
-				case tt.Exact:
-					return ttScore
-				case tt.Lower:
-					if ttScore >= beta {
-						return ttScore
-					}
-				case tt.Upper:
-					if ttScore <= alpha {
-						return ttScore
-					}
-				}
-			}
+	var ttDepth int32
+	if ttHit {
+		ttMove = ttEntry.Move
+		ttFlag = ttEntry.Flag()
+		ttScore = scoreFromTT(ttEntry.Score, ply)
+		ttDepth = int32(ttEntry.Depth)
+
+		// TT cutoffs
+		if !singularSearch && !isPV && ttDepth >= depth &&
+			ttFlag.BoundsMatch(ttScore, alpha, beta) {
+			return ttScore
 		}
 	}
 
@@ -340,13 +328,12 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 
 	// update corrhist
 	if !inCheck && !singularSearch && !bestMove.IsNoisy() && !isMateScore(bestScore) &&
-		!(flag == tt.Upper && bestScore >= staticEval) &&
-		!(flag == tt.Lower && bestScore <= staticEval) {
+		flag.BoundsMatch(bestScore, staticEval, staticEval) {
 		ss.corrHist.Update(&pos, depth, bestScore, staticEval)
 	}
 
 	if !singularSearch {
-		ss.tt.Store(pos.Hash, bestMove, scoreToTT(bestScore, ply), uint8(depth), flag)
+		ss.tt.Store(pos.Hash, bestMove, scoreToTT(bestScore, ply), depth, flag)
 	}
 
 	return bestScore

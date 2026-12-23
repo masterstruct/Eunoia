@@ -8,33 +8,61 @@ import (
 	"github.com/masterstruct/Eunoia/internal/board"
 )
 
-type Flag uint8
+const DefaultSizeMiB uint = 64
+
+type TTFlag uint8
 
 const (
-	Exact Flag = iota
-	Upper
+	None TTFlag = iota
+	Exact
 	Lower
+	Upper
 )
 
-type Entry struct {
-	Key   uint64
-	Move  board.Move
-	Score int16
-	Depth uint8
-	Flag  Flag
+func (f TTFlag) BoundsMatch(score, lower, upper int32) bool {
+	switch f {
+	case Exact:
+		return true
+	case Lower:
+		return score >= upper
+	case Upper:
+		return score <= lower
+	default:
+		return false
+	}
 }
 
-func FlagFromScore(score, alpha, beta int32) Flag {
+func TTFlagFromScore(score, alpha, beta int32) TTFlag {
 	if score <= alpha {
 		return Upper
-	}
-	if score >= beta {
+	} else if score >= beta {
 		return Lower
 	}
 	return Exact
 }
 
-const DefaultSizeMiB uint = 64
+type Entry struct {
+	key   uint64
+	Move  board.Move
+	Score int16
+	Depth uint8
+	flags Flags
+}
+
+func (e *Entry) Flag() TTFlag {
+	return e.flags.bound()
+}
+
+// TODO: ttpv, age
+type Flags uint8
+
+func NewFlags(flag TTFlag) Flags {
+	return Flags(flag)
+}
+
+func (f Flags) bound() TTFlag {
+	return TTFlag(f)
+}
 
 type Table struct {
 	entries []Entry
@@ -71,10 +99,7 @@ func (tt *Table) Resize(sizeMiB uint) {
 		return
 	}
 
-	tt.entries = make([]Entry, size)
-	tt.mask = size - 1
-	tt.totalEntries = size
-	tt.usedEntries = 0
+	*tt = *NewTable(sizeMiB)
 
 	// garbage collect the old TT.entries slice
 	debug.FreeOSMemory()
@@ -88,33 +113,42 @@ func (tt *Table) Clear() {
 	tt.usedEntries = 0
 }
 
-func (tt *Table) Store(key uint64, move board.Move, score int16, depth uint8, flag Flag) {
-	if tt == nil || tt.totalEntries == 0 {
-		return
-	}
+func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, flag TTFlag) {
 	entry := &tt.entries[tt.index(key)]
-	if entry.Key != key || depth >= entry.Depth {
-		if entry.Key == 0 {
-			tt.usedEntries++
+
+	if key == entry.key {
+		if flag != Exact && depth+4 <= int32(entry.Depth) {
+			return
 		}
-		entry.Key = key
-		entry.Move = move
-		entry.Score = score
-		entry.Depth = depth
-		entry.Flag = flag
+		if move == board.NullMove {
+			move = entry.Move
+		}
+	}
+
+	if entry.flags.bound() == None {
+		tt.usedEntries++
+	}
+
+	*entry = Entry{
+		key:   key,
+		Move:  move,
+		Score: score,
+		Depth: uint8(depth),
+		flags: NewFlags(flag),
 	}
 }
 
-func (tt *Table) Probe(key uint64) Entry {
-	if tt == nil || tt.usedEntries == 0 || tt.totalEntries == 0 {
-		return Entry{}
-	}
+func (tt *Table) Probe(key uint64) (Entry, bool) {
 	entry := tt.entries[tt.index(key)]
-	return entry
+	return entry, entry.key == key
 }
 
 func (tt *Table) index(key uint64) uint64 {
 	return key & tt.mask
+}
+
+func (tt *Table) Hashfull() uint64 {
+	return (tt.usedEntries * 1000) / tt.totalEntries
 }
 
 func sizeFromMiB(mb uint) uint64 {
@@ -128,11 +162,4 @@ func nextPow2(x uint) uint64 {
 		return 1
 	}
 	return 1 << bits.Len(x-1)
-}
-
-func (tt *Table) Hashfull() uint64 {
-	if tt == nil || tt.totalEntries == 0 {
-		return 0
-	}
-	return (tt.usedEntries * 1000) / tt.totalEntries
 }
