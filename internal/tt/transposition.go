@@ -99,10 +99,7 @@ func (tt *Table) Resize(sizeMiB uint) {
 		return
 	}
 
-	tt.entries = make([]Entry, size)
-	tt.mask = size - 1
-	tt.totalEntries = size
-	tt.usedEntries = 0
+	*tt = *NewTable(sizeMiB)
 
 	// garbage collect the old TT.entries slice
 	debug.FreeOSMemory()
@@ -117,9 +114,6 @@ func (tt *Table) Clear() {
 }
 
 func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, flag TTFlag) {
-	if tt == nil || tt.totalEntries == 0 {
-		return
-	}
 	entry := &tt.entries[tt.index(key)]
 
 	if key == entry.key {
@@ -145,15 +139,16 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 }
 
 func (tt *Table) Probe(key uint64) (Entry, bool) {
-	if tt == nil || tt.usedEntries == 0 || tt.totalEntries == 0 {
-		return Entry{}, false
-	}
 	entry := tt.entries[tt.index(key)]
 	return entry, entry.key == key
 }
 
 func (tt *Table) index(key uint64) uint64 {
 	return key & tt.mask
+}
+
+func (tt *Table) Hashfull() uint64 {
+	return (tt.usedEntries * 1000) / tt.totalEntries
 }
 
 func sizeFromMiB(mb uint) uint64 {
@@ -167,11 +162,4 @@ func nextPow2(x uint) uint64 {
 		return 1
 	}
 	return 1 << bits.Len(x-1)
-}
-
-func (tt *Table) Hashfull() uint64 {
-	if tt == nil || tt.totalEntries == 0 {
-		return 0
-	}
-	return (tt.usedEntries * 1000) / tt.totalEntries
 }
