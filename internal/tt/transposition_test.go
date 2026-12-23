@@ -89,8 +89,8 @@ func TestStoreAndProbe(t *testing.T) {
 	if !hit {
 		t.Fatalf("expected hit for stored key")
 	}
-	if entry.key != key || entry.Score != 100 || entry.Depth != 5 || entry.Flag() != Exact {
-		t.Errorf("got key=%d score=%d depth=%d flag=%v", entry.key, entry.Score, entry.Depth, entry.Flag())
+	if entry.key != key || entry.Score() != 100 || entry.Depth() != 5 || entry.Flag() != Exact {
+		t.Errorf("got key=%d score=%d depth=%d flag=%v", entry.key, entry.Score(), entry.Depth(), entry.Flag())
 	}
 }
 
@@ -112,8 +112,8 @@ func TestStoreOverwrites(t *testing.T) {
 	tt.Store(key, move, 20, 6, Lower) // deeper depth - overwrite
 
 	entry, _ := tt.Probe(key)
-	if entry.Score != 20 || entry.Depth != 6 || entry.Flag() != Lower {
-		t.Errorf("expected deeper entry to overwrite, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag())
+	if entry.Score() != 20 || entry.Depth() != 6 || entry.Flag() != Lower {
+		t.Errorf("expected deeper entry to overwrite, got score=%d depth=%d flag=%v", entry.Score(), entry.Depth(), entry.Flag())
 	}
 }
 
@@ -126,8 +126,8 @@ func TestStoreKeeps(t *testing.T) {
 	tt.Store(key, move, 10, 2, Upper) // four plies shallower - don't overwrite
 
 	entry, _ := tt.Probe(key)
-	if entry.Score != 20 || entry.Depth != 6 || entry.Flag() != Lower {
-		t.Errorf("expected original deeper entry preserved, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag())
+	if entry.Score() != 20 || entry.Depth() != 6 || entry.Flag() != Lower {
+		t.Errorf("expected original deeper entry preserved, got score=%d depth=%d flag=%v", entry.Score(), entry.Depth(), entry.Flag())
 	}
 }
 
@@ -145,9 +145,9 @@ func TestStoreCollision(t *testing.T) {
 	tt.Store(keyB, move, 1, 1, Upper)   // shallow, but different key - overwrite
 
 	entry, hit := tt.Probe(keyB)
-	if !hit || entry.key != keyB || entry.Score != 1 || entry.Depth != 1 {
+	if !hit || entry.key != keyB || entry.Score() != 1 || entry.Depth() != 1 {
 		t.Errorf("expected collision to overwrite regardless of depth, got key=%d score=%d depth=%d",
-			entry.key, entry.Score, entry.Depth)
+			entry.key, entry.Score(), entry.Depth())
 	}
 	_, hit = tt.Probe(keyA)
 	if hit {

@@ -64,10 +64,10 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	ttScore := -INF
 	var ttDepth int32
 	if ttHit {
-		ttMove = ttEntry.Move
+		ttMove = ttEntry.Move()
 		ttFlag = ttEntry.Flag()
-		ttScore = scoreFromTT(ttEntry.Score, ply)
-		ttDepth = int32(ttEntry.Depth)
+		ttScore = scoreFromTT(ttEntry.Score(), ply)
+		ttDepth = ttEntry.Depth()
 
 		// TT cutoffs
 		if !singularSearch && !isPV && ttDepth >= depth &&

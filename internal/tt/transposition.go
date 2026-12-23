@@ -43,14 +43,26 @@ func TTFlagFromScore(score, alpha, beta int32) TTFlag {
 
 type Entry struct {
 	key   uint64
-	Move  board.Move
-	Score int16
-	Depth uint8
+	move  board.Move
+	score int16
+	depth uint8
 	flags Flags
 }
 
 func (e *Entry) Flag() TTFlag {
 	return e.flags.bound()
+}
+
+func (e *Entry) Move() board.Move {
+	return e.move
+}
+
+func (e *Entry) Score() int16 {
+	return e.score
+}
+
+func (e *Entry) Depth() int32 {
+	return int32(e.depth)
 }
 
 // TODO: ttpv, age
@@ -117,11 +129,11 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 	entry := &tt.entries[tt.index(key)]
 
 	if key == entry.key {
-		if flag != Exact && depth+4 <= int32(entry.Depth) {
+		if flag != Exact && depth+4 <= entry.Depth() {
 			return
 		}
 		if move == board.NullMove {
-			move = entry.Move
+			move = entry.move
 		}
 	}
 
@@ -131,9 +143,9 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 
 	*entry = Entry{
 		key:   key,
-		Move:  move,
-		Score: score,
-		Depth: uint8(depth),
+		move:  move,
+		score: score,
+		depth: uint8(depth),
 		flags: NewFlags(flag),
 	}
 }
