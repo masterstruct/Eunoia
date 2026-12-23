@@ -327,7 +327,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	}
 
 	// update corrhist
-	if !inCheck && !singularSearch && !bestMove.IsNoisy() && !isMateScore(bestScore) &&
+	if !inCheck && !singularSearch && !bestMove.IsNoisy() &&
 		flag.BoundsMatch(bestScore, staticEval, staticEval) {
 		ss.corrHist.Update(&pos, depth, bestScore, staticEval)
 	}
