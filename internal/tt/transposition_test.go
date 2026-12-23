@@ -85,20 +85,20 @@ func TestStoreAndProbe(t *testing.T) {
 
 	tt.Store(key, move, 100, 5, Exact)
 
-	entry := tt.Probe(key)
-	if entry.Key != key {
+	entry, hit := tt.Probe(key)
+	if !hit {
 		t.Fatalf("expected hit for stored key")
 	}
-	if entry.Key != key || entry.Score != 100 || entry.Depth != 5 || entry.Flag != Exact {
-		t.Errorf("got key=%d score=%d depth=%d flag=%v", entry.Key, entry.Score, entry.Depth, entry.Flag)
+	if entry.key != key || entry.Score != 100 || entry.Depth != 5 || entry.Flag() != Exact {
+		t.Errorf("got key=%d score=%d depth=%d flag=%v", entry.key, entry.Score, entry.Depth, entry.Flag())
 	}
 }
 
 func TestProbeMiss(t *testing.T) {
 	tt := NewTable(1)
 	key := uint64(999999)
-	entry := tt.Probe(key)
-	if entry.Key == key {
+	_, hit := tt.Probe(key)
+	if hit {
 		t.Errorf("expected miss on empty table")
 	}
 }
@@ -111,9 +111,9 @@ func TestStoreOverwrites(t *testing.T) {
 	tt.Store(key, move, 10, 3, Upper)
 	tt.Store(key, move, 20, 6, Lower) // deeper depth - overwrite
 
-	entry := tt.Probe(key)
-	if entry.Score != 20 || entry.Depth != 6 || entry.Flag != Lower {
-		t.Errorf("expected deeper entry to overwrite, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag)
+	entry, _ := tt.Probe(key)
+	if entry.Score != 20 || entry.Depth != 6 || entry.Flag() != Lower {
+		t.Errorf("expected deeper entry to overwrite, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag())
 	}
 }
 
@@ -123,11 +123,11 @@ func TestStoreKeeps(t *testing.T) {
 	key := uint64(7)
 
 	tt.Store(key, move, 20, 6, Lower)
-	tt.Store(key, move, 10, 3, Upper) // shallower depth - don't overwrite
+	tt.Store(key, move, 10, 2, Upper) // four plies shallower - don't overwrite
 
-	entry := tt.Probe(key)
-	if entry.Score != 20 || entry.Depth != 6 || entry.Flag != Lower {
-		t.Errorf("expected original deeper entry preserved, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag)
+	entry, _ := tt.Probe(key)
+	if entry.Score != 20 || entry.Depth != 6 || entry.Flag() != Lower {
+		t.Errorf("expected original deeper entry preserved, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag())
 	}
 }
 
@@ -144,13 +144,13 @@ func TestStoreCollision(t *testing.T) {
 	tt.Store(keyA, move, 50, 10, Exact) // deep depth
 	tt.Store(keyB, move, 1, 1, Upper)   // shallow, but different key - overwrite
 
-	entry := tt.Probe(keyB)
-	if entry.Key != keyB || entry.Score != 1 || entry.Depth != 1 {
+	entry, hit := tt.Probe(keyB)
+	if !hit || entry.key != keyB || entry.Score != 1 || entry.Depth != 1 {
 		t.Errorf("expected collision to overwrite regardless of depth, got key=%d score=%d depth=%d",
-			entry.Key, entry.Score, entry.Depth)
+			entry.key, entry.Score, entry.Depth)
 	}
-	entry = tt.Probe(keyA)
-	if entry.Key == keyA {
+	_, hit = tt.Probe(keyA)
+	if hit {
 		t.Errorf("expected keyA to be replaced by colliding keyB")
 	}
 }
@@ -161,14 +161,14 @@ func TestClear(t *testing.T) {
 	key := uint64(123)
 
 	tt.Store(key, move, 77, 8, Exact)
-	entry := tt.Probe(key)
-	if entry.Key != key {
+	_, hit := tt.Probe(key)
+	if !hit {
 		t.Fatalf("expected hit before clear")
 	}
 
 	tt.Clear()
-	entry = tt.Probe(key)
-	if entry.Key == key {
+	_, hit = tt.Probe(key)
+	if hit {
 		t.Errorf("expected miss after Clear")
 	}
 }

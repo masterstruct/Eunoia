@@ -40,7 +40,7 @@ iterativeDeepening:
 				break iterativeDeepening
 			}
 
-			bound := tt.FlagFromScore(score, aw.alpha, aw.beta)
+			bound := tt.TTFlagFromScore(score, aw.alpha, aw.beta)
 			if line := ss.pv.Line(); len(line) > 0 {
 				ss.bestMove = line[0]
 			}

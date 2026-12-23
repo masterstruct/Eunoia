@@ -56,7 +56,7 @@ func (pv *PVTable) EnsureRoot(move board.Move) {
 	}
 }
 
-func (ss *SearchState) printPV(w io.Writer, score int32, bound tt.Flag) {
+func (ss *SearchState) printPV(w io.Writer, score int32, bound tt.TTFlag) {
 	if ss.Quiet {
 		return
 	}
