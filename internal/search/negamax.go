@@ -229,7 +229,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 		} else {
 			seeThreshold = seeNoisyScale * depth
 		}
-		if !isMated && !see(&pos, move, seeThreshold) {
+		if !isRoot && !isMated && !see(&pos, move, seeThreshold) {
 			continue
 		}
 
