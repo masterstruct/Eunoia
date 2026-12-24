@@ -85,11 +85,15 @@ func unpackData(key, data uint64) Entry {
 	}
 }
 
-// TODO: ttpv, age
+// TODO: ttpv
 type Flags uint8
 
-func NewFlags(flag TTFlag) Flags {
-	return Flags(flag)
+func NewFlags(flag TTFlag, age uint8) Flags {
+	return Flags(age<<3 | uint8(flag))
+}
+
+func (f Flags) age() uint8 {
+	return uint8(f >> 3)
 }
 
 func (f Flags) bound() TTFlag {
@@ -106,6 +110,7 @@ type Table struct {
 
 	// for hashfull
 	totalEntries uint64
+	age          uint8
 }
 
 func NewTable(sizeMiB uint) *Table {
@@ -114,6 +119,7 @@ func NewTable(sizeMiB uint) *Table {
 	return &Table{
 		entries:      make([]slot, size),
 		totalEntries: size,
+		age:          0,
 	}
 }
 
@@ -138,6 +144,7 @@ func (tt *Table) Clear() {
 		return
 	}
 	clear(tt.entries)
+	tt.age = 0
 }
 
 func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, flag TTFlag) {
@@ -145,8 +152,12 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 	data := slot.data.Load()
 	entry := unpackData(slot.check.Load()^data, data)
 
+	age := tt.age
+
 	if key == entry.key {
-		if flag != Exact && depth+4 <= entry.Depth() {
+		if flag != Exact &&
+			depth+4 <= entry.Depth() &&
+			entry.flags.age() == age {
 			return
 		}
 		if move == board.NullMove {
@@ -159,7 +170,7 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 		move:  move,
 		score: score,
 		depth: uint8(depth),
-		flags: NewFlags(flag),
+		flags: NewFlags(flag, age),
 	}
 	newData := newEntry.packData()
 	slot.data.Store(newData)
@@ -176,6 +187,10 @@ func (tt *Table) Probe(key uint64) (Entry, bool) {
 func (tt *Table) index(key uint64) uint64 {
 	hi, _ := bits.Mul64(key, tt.totalEntries)
 	return hi
+}
+
+func (tt *Table) Birthday() {
+	tt.age = (tt.age + 1) & 31
 }
 
 func (tt *Table) Hashfull() uint64 {

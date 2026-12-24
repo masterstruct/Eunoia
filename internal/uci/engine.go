@@ -113,6 +113,7 @@ func (e *Engine) handleGo(w io.Writer, args []string) {
 		ss.PrepareForSearch()
 		ss.Keys.SetFromGame(&e.gameHistory)
 	}
+	main.TT().Birthday()
 	main.SetLimits(limits, pos.SideToMove)
 	e.mu.Unlock()
 
