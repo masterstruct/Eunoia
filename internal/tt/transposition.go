@@ -70,7 +70,6 @@ type Table struct {
 
 	// for hashfull
 	totalEntries uint64
-	usedEntries  uint64
 }
 
 func NewTable(sizeMiB uint) *Table {
@@ -106,11 +105,10 @@ func (tt *Table) Resize(sizeMiB uint) {
 }
 
 func (tt *Table) Clear() {
-	if tt == nil || tt.usedEntries == 0 {
+	if tt == nil {
 		return
 	}
 	clear(tt.entries)
-	tt.usedEntries = 0
 }
 
 func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, flag TTFlag) {
@@ -123,10 +121,6 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 		if move == board.NullMove {
 			move = entry.Move
 		}
-	}
-
-	if entry.flags.bound() == None {
-		tt.usedEntries++
 	}
 
 	*entry = Entry{
@@ -148,7 +142,13 @@ func (tt *Table) index(key uint64) uint64 {
 }
 
 func (tt *Table) Hashfull() uint64 {
-	return (tt.usedEntries * 1000) / tt.totalEntries
+	var count uint64
+	for i := range 1000 {
+		if tt.entries[i].flags.bound() != None {
+			count++
+		}
+	}
+	return count
 }
 
 func sizeFromMiB(mb uint) uint64 {
