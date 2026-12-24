@@ -80,3 +80,7 @@ func (ss *SearchState) NewContIndices(ply uint16) history.ContIndices {
 	}
 	return indices
 }
+
+func (ss *SearchState) Birthday() {
+	ss.tt.Birthday()
+}

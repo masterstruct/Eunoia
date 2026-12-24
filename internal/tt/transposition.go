@@ -53,15 +53,19 @@ func (e *Entry) Flag() TTFlag {
 	return e.flags.bound()
 }
 
-// TODO: ttpv, age
+// TODO: ttpv
 type Flags uint8
 
-func NewFlags(flag TTFlag) Flags {
-	return Flags(flag)
+func NewFlags(flag TTFlag, age uint8) Flags {
+	return Flags(age<<3 | uint8(flag))
+}
+
+func (f Flags) age() uint8 {
+	return uint8(f >> 3)
 }
 
 func (f Flags) bound() TTFlag {
-	return TTFlag(f)
+	return TTFlag(f & 3)
 }
 
 type Table struct {
@@ -70,7 +74,7 @@ type Table struct {
 
 	// for hashfull
 	totalEntries uint64
-	usedEntries  uint64
+	age          uint8
 }
 
 func NewTable(sizeMiB uint) *Table {
@@ -83,6 +87,7 @@ func NewTable(sizeMiB uint) *Table {
 		entries:      make([]Entry, size),
 		mask:         size - 1,
 		totalEntries: size,
+		age:          0,
 	}
 }
 
@@ -106,18 +111,22 @@ func (tt *Table) Resize(sizeMiB uint) {
 }
 
 func (tt *Table) Clear() {
-	if tt == nil || tt.usedEntries == 0 {
+	if tt == nil {
 		return
 	}
 	clear(tt.entries)
-	tt.usedEntries = 0
+	tt.age = 0
 }
 
 func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, flag TTFlag) {
 	entry := &tt.entries[tt.index(key)]
 
+	age := tt.age
+
 	if key == entry.key {
-		if flag != Exact && depth+4 <= int32(entry.Depth) {
+		if flag != Exact &&
+			depth+4 <= int32(entry.Depth) &&
+			entry.flags.age() == age {
 			return
 		}
 		if move == board.NullMove {
@@ -125,16 +134,12 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 		}
 	}
 
-	if entry.flags.bound() == None {
-		tt.usedEntries++
-	}
-
 	*entry = Entry{
 		key:   key,
 		Move:  move,
 		Score: score,
 		Depth: uint8(depth),
-		flags: NewFlags(flag),
+		flags: NewFlags(flag, age),
 	}
 }
 
@@ -147,8 +152,18 @@ func (tt *Table) index(key uint64) uint64 {
 	return key & tt.mask
 }
 
+func (tt *Table) Birthday() {
+	tt.age = (tt.age + 1) & 31
+}
+
 func (tt *Table) Hashfull() uint64 {
-	return (tt.usedEntries * 1000) / tt.totalEntries
+	var count uint64
+	for i := range 1000 {
+		if tt.entries[i].flags.bound() != None {
+			count++
+		}
+	}
+	return count
 }
 
 func sizeFromMiB(mb uint) uint64 {

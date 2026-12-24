@@ -66,6 +66,7 @@ func (e *engine) handleGo(w io.Writer, args []string) {
 
 	e.mu.Lock()
 	e.ss.SetLimits(limits, pos.SideToMove)
+	e.ss.Birthday()
 	e.mu.Unlock()
 
 	e.running.Go(func() {
