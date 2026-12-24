@@ -66,29 +66,21 @@ func (f Flags) bound() TTFlag {
 
 type Table struct {
 	entries []Entry
-	mask    uint64
 
 	// for hashfull
 	totalEntries uint64
 }
 
 func NewTable(sizeMiB uint) *Table {
-	if sizeMiB == 0 {
-		sizeMiB = DefaultSizeMiB
-	}
 	size := sizeFromMiB(sizeMiB)
 
 	return &Table{
 		entries:      make([]Entry, size),
-		mask:         size - 1,
 		totalEntries: size,
 	}
 }
 
 func (tt *Table) Resize(sizeMiB uint) {
-	if sizeMiB == 0 {
-		sizeMiB = DefaultSizeMiB
-	}
 	size := sizeFromMiB(sizeMiB)
 
 	if size == tt.totalEntries {
@@ -138,7 +130,8 @@ func (tt *Table) Probe(key uint64) (Entry, bool) {
 }
 
 func (tt *Table) index(key uint64) uint64 {
-	return key & tt.mask
+	hi, _ := bits.Mul64(key, tt.totalEntries)
+	return hi
 }
 
 func (tt *Table) Hashfull() uint64 {
@@ -152,14 +145,10 @@ func (tt *Table) Hashfull() uint64 {
 }
 
 func sizeFromMiB(mb uint) uint64 {
+	if mb == 0 {
+		mb = DefaultSizeMiB
+	}
 	bytes := mb * 1024 * 1024
 	entries := bytes / uint(unsafe.Sizeof(Entry{}))
-	return nextPow2(entries)
-}
-
-func nextPow2(x uint) uint64 {
-	if x <= 1 {
-		return 1
-	}
-	return 1 << bits.Len(x-1)
+	return uint64(entries)
 }
