@@ -8,5 +8,5 @@ import "unsafe"
 func ttPrefetch(address unsafe.Pointer)
 
 func (tt *Table) Prefetch(key uint64) {
-	ttPrefetch(unsafe.Pointer(&tt.entries[key&tt.mask]))
+	ttPrefetch(unsafe.Pointer(&tt.entries[tt.index(key)]))
 }
