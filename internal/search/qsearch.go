@@ -33,7 +33,14 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 		alpha = max(alpha, staticEval)
 	}
 
-	movePicker := NewMovePicker(ply, board.NullMove, !inCheck, history.ContIndices{})
+	// TT lookup
+	ttEntry, ttHit := ss.tt.Probe(pos.Hash)
+	ttMove := board.NullMove
+	if ttHit {
+		ttMove = ttEntry.Move
+	}
+
+	movePicker := NewMovePicker(ply, ttMove, !inCheck, history.ContIndices{})
 	nextMove := func() board.Move { return movePicker.Next(&pos, ss) }
 
 	futility := staticEval + qsFutilityMargin
