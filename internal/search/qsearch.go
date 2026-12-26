@@ -3,6 +3,7 @@ package search
 import (
 	"github.com/masterstruct/Eunoia/internal/board"
 	"github.com/masterstruct/Eunoia/internal/history"
+	"github.com/masterstruct/Eunoia/internal/tt"
 )
 
 const (
@@ -33,11 +34,24 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 		alpha = max(alpha, staticEval)
 	}
 
+	// TT lookup
+	ttEntry, ttHit := ss.tt.Probe(pos.Hash)
+
+	// TT cutoffs
+	if ttHit && !isPV {
+		ttScore := scoreFromTT(ttEntry.Score, ply)
+		if ttEntry.Flag().BoundsMatch(ttScore, alpha, beta) {
+			return ttScore
+		}
+	}
+
 	movePicker := NewMovePicker(ply, board.NullMove, !inCheck, history.ContIndices{})
 	nextMove := func() board.Move { return movePicker.Next(&pos, ss) }
 
 	futility := staticEval + qsFutilityMargin
 	bestScore := staticEval
+	bestMove := board.NullMove
+	flag := tt.Upper
 
 	legalMoves := 0
 	for move := nextMove(); move != board.NullMove; move = nextMove() {
@@ -66,20 +80,28 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 
 		if score > bestScore {
 			bestScore = score
-			if score > alpha {
-				alpha = score
-				if isPV {
-					ss.pv.Store(ply, move)
-				}
-				if score >= beta {
-					break
-				}
+		}
+
+		if score > alpha {
+			alpha = score
+			bestMove = move
+			flag = tt.Exact
+			if isPV {
+				ss.pv.Store(ply, move)
 			}
+		}
+
+		if score >= beta {
+			flag = tt.Lower
+			break
 		}
 	}
 
 	if inCheck && legalMoves == 0 {
 		return matedIn(ply)
 	}
+
+	ss.tt.Store(pos.Hash, bestMove, scoreToTT(bestScore, ply), 0, flag)
+
 	return bestScore
 }
