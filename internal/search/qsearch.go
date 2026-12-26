@@ -43,6 +43,12 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 	for move := nextMove(); move != board.NullMove; move = nextMove() {
 		legalMoves++
 		if !isMated(bestScore) {
+			// evasion found
+			movePicker.skipQuiets = true
+			if !move.IsNoisy() {
+				continue
+			}
+
 			// futility pruning
 			if futility <= alpha && !see(&pos, move, 1) {
 				bestScore = max(bestScore, futility)
