@@ -47,6 +47,7 @@ type SearchState struct {
 func NewSearchState(main bool, shared *Shared) *SearchState {
 	ss := &SearchState{
 		main:     main,
+		Quiet:    !main,
 		Shared:   shared,
 		pv:       NewPVTable(),
 		Keys:     Keys{keys: make([]uint64, 0, MaxPly)},
@@ -59,23 +60,29 @@ func NewSearchState(main bool, shared *Shared) *SearchState {
 }
 
 func (ss *SearchState) PrepareForSearch() {
-	ss.Shared.Stop.Store(false)
+	if ss.main {
+		ss.Shared.Stop.Store(false)
+		ss.Shared.nodes.Store(0)
+	}
 	ss.bestMove = board.NullMove
 	ss.bestScore = 0
 	ss.bestMoveStability = 0
 	ss.depth = 1
 	ss.resetTimeManager()
 	ss.stack.reset()
-	ss.Shared.nodes.Store(0)
 }
 
 func (ss *SearchState) ClearTables() {
 	ss.TT().Clear()
+	ss.ClearLocal()
+	ss.Shared.nodes.Store(0)
+}
+
+func (ss *SearchState) ClearLocal() {
 	*ss.pv = PVTable{}
 	ss.history.Clear()
 	ss.corrHist.Clear()
 	ss.stack.reset()
-	ss.Shared.nodes.Store(0)
 }
 
 func (ss *SearchState) TT() *tt.Table {

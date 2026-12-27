@@ -26,7 +26,6 @@ func Bench() {
 	for _, benchStruct := range benchPositions {
 		main.PrepareForSearch()
 		main.ClearTables()
-		main.Quiet = true
 		main.MaxDepth = benchDepth
 
 		board.SetChess960(benchStruct.frc)

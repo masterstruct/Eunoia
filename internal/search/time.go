@@ -74,6 +74,9 @@ func (ss *SearchState) ShouldStop(limitType LimitType) bool {
 	if ss.Stop() {
 		return true
 	}
+	if !ss.main {
+		return false
+	}
 
 	stop := false
 

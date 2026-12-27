@@ -68,7 +68,9 @@ iterativeDeepening:
 }
 
 func (ss *SearchState) handleNoLegalMoves(pos *board.Position) board.Move {
-	fmt.Println("info error no legal moves")
+	if ss.main && !ss.Quiet {
+		fmt.Println("info error no legal moves")
+	}
 
 	score := int32(0) // stalemate
 	if pos.InCheck() {
