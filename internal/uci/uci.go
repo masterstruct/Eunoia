@@ -6,36 +6,16 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/masterstruct/Eunoia/internal/board"
 	"github.com/masterstruct/Eunoia/internal/search"
 	"github.com/masterstruct/Eunoia/internal/tt"
 )
 
-type engine struct {
-	mu          sync.Mutex
-	pos         board.Position
-	gameHistory search.Keys
-	ss          *search.SearchState
-	running     sync.WaitGroup
-}
-
-func newEngine() *engine {
-	e := &engine{
-		pos: board.StartingPosition(),
-		ss:  &search.SearchState{},
-	}
-	e.gameHistory.SetGamePosition(e.pos.Hash)
-	e.ss.UpdateMoveOverhead(search.DefaultMoveOverhead)
-	return e
-}
-
 func Loop(r io.Reader, w io.Writer) {
 	scanner := bufio.NewScanner(r)
 
 	eng := newEngine()
-	eng.ss.Init(search.NewShared(tt.DefaultSizeMiB))
 
 	for scanner.Scan() {
 		_ = scanner.Err()
@@ -75,8 +55,9 @@ func Loop(r io.Reader, w io.Writer) {
 		case "ucinewgame":
 			eng.cancelSearchAndWait()
 			eng.mu.Lock()
-			eng.ss.PrepareForSearch()
-			eng.ss.ClearTables()
+			main := eng.threads[0]
+			main.PrepareForSearch()
+			main.ClearTables()
 			eng.mu.Unlock()
 
 		case "isready":
@@ -119,14 +100,14 @@ func Loop(r io.Reader, w io.Writer) {
 	}
 }
 
-func (e *engine) cancelSearch() {
+func (e *Engine) cancelSearch() {
 	e.mu.Lock()
-	e.ss.Shared.Stop.Store(true)
+	e.shared.Stop.Store(true)
 	e.mu.Unlock()
 }
 
 // cancels and waits until the engine quits the search
-func (e *engine) cancelSearchAndWait() {
+func (e *Engine) cancelSearchAndWait() {
 	e.cancelSearch()
 	e.running.Wait()
 }

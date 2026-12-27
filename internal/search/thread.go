@@ -21,6 +21,8 @@ func NewShared(sizeMiB uint) *Shared {
 }
 
 type SearchState struct {
+	main bool
+
 	Quiet bool // avoid printing output
 
 	TimeManager
@@ -42,14 +44,18 @@ type SearchState struct {
 	corrHist *history.CorrHist
 }
 
-func (ss *SearchState) Init(shared *Shared) {
-	ss.depth = 1
-	ss.Shared = shared
-	ss.pv = NewPVTable()
-	ss.Keys = Keys{keys: make([]uint64, 0, MaxPly)}
+func NewSearchState(main bool, shared *Shared) *SearchState {
+	ss := &SearchState{
+		main:     main,
+		Shared:   shared,
+		pv:       NewPVTable(),
+		Keys:     Keys{keys: make([]uint64, 0, MaxPly)},
+		stack:    NodeStack{},
+		history:  &history.History{},
+		corrHist: &history.CorrHist{},
+	}
 	ss.stack.reset()
-	ss.history = &history.History{}
-	ss.corrHist = &history.CorrHist{}
+	return ss
 }
 
 func (ss *SearchState) PrepareForSearch() {
