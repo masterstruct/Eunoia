@@ -16,6 +16,7 @@ func Loop(r io.Reader, w io.Writer) {
 	scanner := bufio.NewScanner(r)
 
 	eng := newEngine()
+	defer eng.cancelSearchAndWait()
 
 	for scanner.Scan() {
 		_ = scanner.Err()
@@ -30,13 +31,12 @@ func Loop(r io.Reader, w io.Writer) {
 
 		switch cmd {
 		case "quit":
-			eng.cancelSearchAndWait()
 			return
 
 		case "uci":
 			fmt.Fprintln(w, "id name Eunoia", Version())
 			fmt.Fprintln(w, "id author Master Struct")
-			fmt.Fprintln(w, "option name Threads type spin default 1 min 1 max 1")
+			fmt.Fprintln(w, "option name Threads type spin default 1 min 1 max", maxThreads)
 			fmt.Fprintln(w, "option name Hash type spin default", tt.DefaultSizeMiB, "min 1 max 33554432")
 			fmt.Fprintln(w, "option name Clear Hash type button")
 			fmt.Fprintln(w, "option name UCI_Chess960 type check default false")
@@ -58,6 +58,9 @@ func Loop(r io.Reader, w io.Writer) {
 			main := eng.threads[0]
 			main.PrepareForSearch()
 			main.ClearTables()
+			for _, helper := range eng.threads[1:] {
+				helper.ClearLocal()
+			}
 			eng.mu.Unlock()
 
 		case "isready":

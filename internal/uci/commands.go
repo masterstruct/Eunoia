@@ -149,6 +149,12 @@ func (e *Engine) handleSetOption(args []string) {
 	}
 
 	switch name {
+	case "Threads":
+		threads, err := strconv.Atoi(value)
+		if err == nil {
+			e.setThreads(threads)
+		}
+
 	case "UCI_Chess960":
 		chess960 := value == "true"
 		board.SetChess960(chess960)

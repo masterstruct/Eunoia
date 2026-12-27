@@ -11,6 +11,8 @@ import (
 	"github.com/masterstruct/Eunoia/internal/tt"
 )
 
+const maxThreads = 256
+
 type Engine struct {
 	mu          sync.Mutex
 	pos         board.Position
@@ -37,14 +39,24 @@ func newEngine() *Engine {
 	return e
 }
 
-func (e *Engine) handleGo(w io.Writer, args []string) {
-	e.mu.Lock()
-	state := e.threads[0]
-	state.PrepareForSearch()
-	pos := e.pos
-	state.Keys.SetFromGame(&e.gameHistory)
-	e.mu.Unlock()
+func (e *Engine) setThreads(count int) {
+	if count < 1 || count > maxThreads {
+		return
+	}
 
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	e.threads = e.threads[:min(count, len(e.threads))]
+
+	// not enough threads currently, spawn more
+	for len(e.threads) < count {
+		thread := search.NewSearchState(false, e.shared)
+		e.threads = append(e.threads, thread)
+	}
+}
+
+func (e *Engine) handleGo(w io.Writer, args []string) {
 	limits := search.GoLimits{}
 
 	// returns the integer following args[i] and ok bool
@@ -92,11 +104,30 @@ func (e *Engine) handleGo(w io.Writer, args []string) {
 	}
 
 	e.mu.Lock()
-	e.threads[0].SetLimits(limits, pos.SideToMove)
+	states := e.threads
+	main := states[0]
+	pos := e.pos
+	for _, ss := range states {
+		ss.PrepareForSearch()
+		ss.Keys.SetFromGame(&e.gameHistory)
+	}
+	main.SetLimits(limits, pos.SideToMove)
 	e.mu.Unlock()
 
 	e.running.Go(func() {
-		move := state.SearchBestMove(pos)
+		var wg sync.WaitGroup
+
+		// spawn helper threads
+		for _, helper := range states[1:] {
+			wg.Add(1)
+			go func(ss *search.SearchState) {
+				defer wg.Done()
+				ss.SearchBestMove(pos)
+			}(helper)
+		}
+
+		move := main.SearchBestMove(pos)
+		wg.Wait()
 
 		if move == board.NullMove {
 			fmt.Fprintln(w, "bestmove 0000")
