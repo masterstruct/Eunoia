@@ -84,7 +84,7 @@ func (ss *SearchState) makeMove(pos *board.Position, move board.Move, ply uint16
 	ss.stack[ply].cont = ss.history.ContEntry(pos, move)
 	pos.Make(move)
 	ss.Keys.Push(pos.Hash)
-	ss.tt.Prefetch(pos.Hash)
+	ss.TT().Prefetch(pos.Hash)
 	ss.IncrementNodes()
 }
 

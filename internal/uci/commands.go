@@ -231,13 +231,13 @@ func (e *engine) handleSetOption(args []string) {
 		mib, err := strconv.Atoi(value)
 		if err == nil && mib > 0 {
 			e.mu.Lock()
-			e.ss.ResizeTT(uint(mib))
+			e.ss.TT().Resize(uint(mib))
 			e.mu.Unlock()
 		}
 
 	case "Clear Hash":
 		e.mu.Lock()
-		e.ss.ClearTT()
+		e.ss.TT().Clear()
 		e.mu.Unlock()
 
 	case "Move Overhead":

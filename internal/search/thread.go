@@ -9,9 +9,15 @@ import (
 )
 
 type Shared struct {
-	// TODO: tt
+	tt    *tt.Table
 	Stop  atomic.Bool
 	nodes atomic.Uint64
+}
+
+func NewShared(sizeMiB uint) *Shared {
+	return &Shared{
+		tt: tt.NewTable(sizeMiB),
+	}
 }
 
 type SearchState struct {
@@ -27,7 +33,6 @@ type SearchState struct {
 	selDepth          uint16
 	nmpMinPly         uint16
 
-	tt *tt.Table
 	pv *PVTable
 
 	Keys  Keys // history of position hashes for 3fold detection
@@ -37,10 +42,9 @@ type SearchState struct {
 	corrHist *history.CorrHist
 }
 
-func (ss *SearchState) Init(ttSizeMiB uint, shared *Shared) {
+func (ss *SearchState) Init(shared *Shared) {
 	ss.depth = 1
 	ss.Shared = shared
-	ss.tt = tt.NewTable(ttSizeMiB)
 	ss.pv = NewPVTable()
 	ss.Keys = Keys{keys: make([]uint64, 0, MaxPly)}
 	ss.stack.reset()
@@ -60,7 +64,7 @@ func (ss *SearchState) PrepareForSearch() {
 }
 
 func (ss *SearchState) ClearTables() {
-	ss.ClearTT()
+	ss.TT().Clear()
 	*ss.pv = PVTable{}
 	ss.history.Clear()
 	ss.corrHist.Clear()
@@ -68,14 +72,8 @@ func (ss *SearchState) ClearTables() {
 	ss.Shared.nodes.Store(0)
 }
 
-// clears ONLY the TT - intended for `setoption name Clear Hash`.
-// To clear everything use ss.ClearTables()
-func (ss *SearchState) ClearTT() {
-	ss.tt.Clear()
-}
-
-func (ss *SearchState) ResizeTT(sizeMiB uint) {
-	ss.tt.Resize(sizeMiB)
+func (ss *SearchState) TT() *tt.Table {
+	return ss.Shared.tt
 }
 
 func (ss *SearchState) Stop() bool {

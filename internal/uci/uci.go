@@ -35,7 +35,7 @@ func Loop(r io.Reader, w io.Writer) {
 	scanner := bufio.NewScanner(r)
 
 	eng := newEngine()
-	eng.ss.Init(tt.DefaultSizeMiB, &search.Shared{})
+	eng.ss.Init(search.NewShared(tt.DefaultSizeMiB))
 
 	for scanner.Scan() {
 		_ = scanner.Err()

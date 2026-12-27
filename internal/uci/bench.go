@@ -18,7 +18,7 @@ type benchResult struct {
 
 func Bench() {
 	eng := newEngine()
-	eng.ss.Init(tt.DefaultSizeMiB, &search.Shared{})
+	eng.ss.Init(search.NewShared(tt.DefaultSizeMiB))
 
 	var totalNodes uint64
 	var totalTime time.Duration
