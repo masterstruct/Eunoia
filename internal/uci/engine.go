@@ -18,6 +18,7 @@ type Engine struct {
 	pos         board.Position
 	gameHistory search.Keys
 	chess960    bool // TODO
+	searching   bool
 
 	shared  *search.Shared
 	threads []*search.SearchState
@@ -107,6 +108,7 @@ func (e *Engine) handleGo(w io.Writer, args []string) {
 	states := e.threads
 	main := states[0]
 	pos := e.pos
+	e.searching = true
 	for _, ss := range states {
 		ss.PrepareForSearch()
 		ss.Keys.SetFromGame(&e.gameHistory)
@@ -115,6 +117,12 @@ func (e *Engine) handleGo(w io.Writer, args []string) {
 	e.mu.Unlock()
 
 	e.running.Go(func() {
+		defer func() {
+			e.mu.Lock()
+			e.searching = false
+			e.mu.Unlock()
+		}()
+
 		var wg sync.WaitGroup
 
 		// spawn helper threads
@@ -135,4 +143,10 @@ func (e *Engine) handleGo(w io.Writer, args []string) {
 		}
 		fmt.Fprintf(w, "bestmove %s\n", move.String())
 	})
+}
+
+func (e *Engine) isSearching() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.searching
 }

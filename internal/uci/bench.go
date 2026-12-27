@@ -17,6 +17,7 @@ type benchResult struct {
 func Bench() {
 	eng := newEngine()
 	main := eng.threads[0]
+	main.Quiet = true
 
 	var totalNodes uint64
 	var totalTime time.Duration
