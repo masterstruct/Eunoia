@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	qsLMPMinMoves    = 4
+	qsLMPMinMoves    = 2
 	qsFutilityMargin = 150
 )
 
