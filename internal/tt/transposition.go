@@ -3,6 +3,7 @@ package tt
 import (
 	"math/bits"
 	"runtime/debug"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/masterstruct/Eunoia/internal/board"
@@ -95,8 +96,13 @@ func (f Flags) bound() TTFlag {
 	return TTFlag(f & 3)
 }
 
+type slot struct {
+	data  atomic.Uint64 // packed Entry
+	check atomic.Uint64 // key ^ data
+}
+
 type Table struct {
-	entries []Entry
+	entries []slot
 
 	// for hashfull
 	totalEntries uint64
@@ -106,7 +112,7 @@ func NewTable(sizeMiB uint) *Table {
 	size := sizeFromMiB(sizeMiB)
 
 	return &Table{
-		entries:      make([]Entry, size),
+		entries:      make([]slot, size),
 		totalEntries: size,
 	}
 }
@@ -135,7 +141,9 @@ func (tt *Table) Clear() {
 }
 
 func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, flag TTFlag) {
-	entry := &tt.entries[tt.index(key)]
+	slot := &tt.entries[tt.index(key)]
+	data := slot.data.Load()
+	entry := unpackData(slot.check.Load()^data, data)
 
 	if key == entry.key {
 		if flag != Exact && depth+4 <= entry.Depth() {
@@ -146,17 +154,22 @@ func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, fl
 		}
 	}
 
-	*entry = Entry{
+	newEntry := Entry{
 		key:   key,
 		move:  move,
 		score: score,
 		depth: uint8(depth),
 		flags: NewFlags(flag),
 	}
+	newData := newEntry.packData()
+	slot.data.Store(newData)
+	slot.check.Store(key ^ newData)
 }
 
 func (tt *Table) Probe(key uint64) (Entry, bool) {
-	entry := tt.entries[tt.index(key)]
+	slot := &tt.entries[tt.index(key)]
+	data := slot.data.Load()
+	entry := unpackData(slot.check.Load()^data, data)
 	return entry, entry.key == key
 }
 
@@ -168,7 +181,9 @@ func (tt *Table) index(key uint64) uint64 {
 func (tt *Table) Hashfull() uint64 {
 	var count uint64
 	for i := range 1000 {
-		if tt.entries[i].flags.bound() != None {
+		slot := &tt.entries[i]
+		data := slot.data.Load()
+		if Flags(data>>56).bound() != None {
 			count++
 		}
 	}
@@ -180,6 +195,6 @@ func sizeFromMiB(mb uint) uint64 {
 		mb = DefaultSizeMiB
 	}
 	bytes := mb * 1024 * 1024
-	entries := bytes / uint(unsafe.Sizeof(Entry{}))
+	entries := bytes / uint(unsafe.Sizeof(slot{}))
 	return uint64(entries)
 }
