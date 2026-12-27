@@ -65,6 +65,25 @@ func (e *Entry) Depth() int32 {
 	return int32(e.depth)
 }
 
+// [8b flags][8b depth][16b reserved][16b score][16b move]
+func (e *Entry) packData() uint64 {
+	return uint64(e.move) |
+		uint64(uint16(e.score))<<16 |
+		/* reserved */
+		uint64(e.depth)<<48 |
+		uint64(e.flags)<<56
+}
+
+func unpackData(key, data uint64) Entry {
+	return Entry{
+		key:   key,
+		move:  board.Move(data),
+		score: int16(data >> 16),
+		depth: uint8(data >> 48),
+		flags: Flags(data >> 56),
+	}
+}
+
 // TODO: ttpv, age
 type Flags uint8
 
@@ -73,7 +92,7 @@ func NewFlags(flag TTFlag) Flags {
 }
 
 func (f Flags) bound() TTFlag {
-	return TTFlag(f)
+	return TTFlag(f & 3)
 }
 
 type Table struct {
