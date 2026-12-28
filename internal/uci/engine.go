@@ -117,12 +117,6 @@ func (e *Engine) handleGo(w io.Writer, args []string) {
 	e.mu.Unlock()
 
 	e.running.Go(func() {
-		defer func() {
-			e.mu.Lock()
-			e.searching = false
-			e.mu.Unlock()
-		}()
-
 		var wg sync.WaitGroup
 
 		// spawn helper threads
@@ -135,7 +129,12 @@ func (e *Engine) handleGo(w io.Writer, args []string) {
 		}
 
 		move := main.SearchBestMove(pos)
+		e.shared.Stop.Store(true)
 		wg.Wait()
+
+		e.mu.Lock()
+		e.searching = false
+		e.mu.Unlock()
 
 		if move == board.NullMove {
 			fmt.Fprintln(w, "bestmove 0000")

@@ -94,12 +94,14 @@ func (ss *SearchState) Stop() bool {
 }
 
 func (ss *SearchState) Nodes() uint64 {
-	return ss.Shared.nodes.Load()
+	return ss.Shared.nodes.Load() + ss.LocalNodes&2047
 }
 
 func (ss *SearchState) IncrementNodes() {
 	ss.LocalNodes++
-	ss.Shared.nodes.Add(1)
+	if ss.LocalNodes&2047 == 0 {
+		ss.Shared.nodes.Add(2048)
+	}
 }
 
 func (ss *SearchState) prevCont(ply, back uint16) *history.ContEntry {
