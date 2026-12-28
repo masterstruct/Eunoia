@@ -1,6 +1,7 @@
 package tt
 
 import (
+	"fmt"
 	"testing"
 	"unsafe"
 
@@ -58,8 +59,8 @@ func TestStoreAndProbe(t *testing.T) {
 	if !hit {
 		t.Fatalf("expected hit for stored key")
 	}
-	if entry.key != key || entry.Score != 100 || entry.Depth != 5 || entry.Flag() != Exact {
-		t.Errorf("got key=%d score=%d depth=%d flag=%v", entry.key, entry.Score, entry.Depth, entry.Flag())
+	if entry.key != key || entry.Score() != 100 || entry.Depth() != 5 || entry.Flag() != Exact {
+		t.Errorf("got key=%d score=%d depth=%d flag=%v", entry.key, entry.Score(), entry.Depth(), entry.Flag())
 	}
 }
 
@@ -81,8 +82,8 @@ func TestStoreOverwrites(t *testing.T) {
 	tt.Store(key, move, 20, 6, Lower) // deeper depth - overwrite
 
 	entry, _ := tt.Probe(key)
-	if entry.Score != 20 || entry.Depth != 6 || entry.Flag() != Lower {
-		t.Errorf("expected deeper entry to overwrite, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag())
+	if entry.Score() != 20 || entry.Depth() != 6 || entry.Flag() != Lower {
+		t.Errorf("expected deeper entry to overwrite, got score=%d depth=%d flag=%v", entry.Score(), entry.Depth(), entry.Flag())
 	}
 }
 
@@ -95,8 +96,8 @@ func TestStoreKeeps(t *testing.T) {
 	tt.Store(key, move, 10, 2, Upper) // four plies shallower - don't overwrite
 
 	entry, _ := tt.Probe(key)
-	if entry.Score != 20 || entry.Depth != 6 || entry.Flag() != Lower {
-		t.Errorf("expected original deeper entry preserved, got score=%d depth=%d flag=%v", entry.Score, entry.Depth, entry.Flag())
+	if entry.Score() != 20 || entry.Depth() != 6 || entry.Flag() != Lower {
+		t.Errorf("expected original deeper entry preserved, got score=%d depth=%d flag=%v", entry.Score(), entry.Depth(), entry.Flag())
 	}
 }
 
@@ -114,9 +115,9 @@ func TestStoreCollision(t *testing.T) {
 	tt.Store(keyB, move, 1, 1, Upper)   // shallow, but different key - overwrite
 
 	entry, hit := tt.Probe(keyB)
-	if !hit || entry.key != keyB || entry.Score != 1 || entry.Depth != 1 {
+	if !hit || entry.key != keyB || entry.Score() != 1 || entry.Depth() != 1 {
 		t.Errorf("expected collision to overwrite regardless of depth, got key=%d score=%d depth=%d",
-			entry.key, entry.Score, entry.Depth)
+			entry.key, entry.Score(), entry.Depth())
 	}
 	_, hit = tt.Probe(keyA)
 	if hit {
@@ -140,4 +141,130 @@ func TestClear(t *testing.T) {
 	if hit {
 		t.Errorf("expected miss after Clear")
 	}
+}
+
+func TestEntry_packData(t *testing.T) {
+	tests := []struct {
+		name  string
+		entry Entry
+		want  uint64
+	}{
+		{
+			name: "all fields",
+			entry: Entry{
+				key:   0x123456789abcdef0,
+				move:  board.Move(0x5678),
+				score: 0x1234,
+				depth: 0x3c,
+				flags: Flags(0xa5),
+			},
+			want: 0xa53c000012345678,
+		},
+		{
+			name: "negative score",
+			entry: Entry{
+				key:   0xfedcba9876543210,
+				move:  board.Move(0xabcd),
+				score: -2,
+				depth: 0xff,
+				flags: Flags(Upper),
+			},
+			want: 0x03ff0000fffeabcd,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := tt.entry
+			got := e.packData()
+			if got != tt.want {
+				t.Errorf("packData() = %#016x, want %#016x", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestEntry_unpackData(t *testing.T) {
+	tests := []struct {
+		name string
+		key  uint64
+		data uint64
+		want Entry
+	}{
+		{
+			name: "all fields",
+			key:  0x123456789abcdef0,
+			data: 0xa53c000012345678,
+			want: Entry{
+				key:   0x123456789abcdef0,
+				move:  board.Move(0x5678),
+				score: 0x1234,
+				depth: 0x3c,
+				flags: Flags(0xa5),
+			},
+		},
+		{
+			name: "negative score",
+			key:  0xfedcba9876543210,
+			data: 0x03ff0000fffeabcd,
+			want: Entry{
+				key:   0xfedcba9876543210,
+				move:  board.Move(0xabcd),
+				score: -2,
+				depth: 0xff,
+				flags: Flags(Upper),
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := unpackData(tt.key, tt.data)
+			if got != tt.want {
+				t.Errorf("unpackData(key=%#016x, data=%#016x) = %s, want %s",
+					tt.key, tt.data, entryToHex(got), entryToHex(tt.want))
+			}
+		})
+	}
+}
+
+func TestEntry_packDataRoundTrip(t *testing.T) {
+	tests := []struct {
+		name  string
+		entry Entry
+	}{
+		{
+			name: "all fields",
+			entry: Entry{
+				key:   0x123456789abcdef0,
+				move:  board.Move(0x5678),
+				score: 0x1234,
+				depth: 0x3c,
+				flags: Flags(0xa5),
+			},
+		},
+		{
+			name: "negative score",
+			entry: Entry{
+				key:   0xfedcba9876543210,
+				move:  board.Move(0xabcd),
+				score: -2,
+				depth: 0xff,
+				flags: Flags(Upper),
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := unpackData(tt.entry.key, tt.entry.packData())
+			if got != tt.entry {
+				t.Errorf("got %s, want %s", entryToHex(got), entryToHex(tt.entry))
+			}
+		})
+	}
+}
+
+func entryToHex(e Entry) string {
+	return fmt.Sprintf(
+		"{key:%#016x move:%#06x score:%#06x depth:%#04x flags:%#04x}",
+		e.key, uint16(e.move), uint16(e.score), e.depth, e.flags,
+	)
 }

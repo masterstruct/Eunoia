@@ -6,36 +6,17 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/masterstruct/Eunoia/internal/board"
 	"github.com/masterstruct/Eunoia/internal/search"
 	"github.com/masterstruct/Eunoia/internal/tt"
 )
 
-type engine struct {
-	mu          sync.Mutex
-	pos         board.Position
-	gameHistory search.Keys
-	ss          *search.SearchState
-	running     sync.WaitGroup
-}
-
-func newEngine() *engine {
-	e := &engine{
-		pos: board.StartingPosition(),
-		ss:  &search.SearchState{},
-	}
-	e.gameHistory.SetGamePosition(e.pos.Hash)
-	e.ss.UpdateMoveOverhead(search.DefaultMoveOverhead)
-	return e
-}
-
 func Loop(r io.Reader, w io.Writer) {
 	scanner := bufio.NewScanner(r)
 
 	eng := newEngine()
-	eng.ss.Init(tt.DefaultSizeMiB)
+	defer eng.cancelSearchAndWait()
 
 	for scanner.Scan() {
 		_ = scanner.Err()
@@ -50,13 +31,15 @@ func Loop(r io.Reader, w io.Writer) {
 
 		switch cmd {
 		case "quit":
-			eng.cancelSearchAndWait()
 			return
+
+		case "isready":
+			fmt.Fprintln(w, "readyok")
 
 		case "uci":
 			fmt.Fprintln(w, "id name Eunoia", Version())
 			fmt.Fprintln(w, "id author Master Struct")
-			fmt.Fprintln(w, "option name Threads type spin default 1 min 1 max 1")
+			fmt.Fprintln(w, "option name Threads type spin default 1 min 1 max", maxThreads)
 			fmt.Fprintln(w, "option name Hash type spin default", tt.DefaultSizeMiB, "min 1 max 33554432")
 			fmt.Fprintln(w, "option name Clear Hash type button")
 			fmt.Fprintln(w, "option name UCI_Chess960 type check default false")
@@ -64,51 +47,57 @@ func Loop(r io.Reader, w io.Writer) {
 			fmt.Fprintln(w, "uciok")
 
 		case "setoption":
-			eng.cancelSearchAndWait()
-			eng.handleSetOption(args)
+			eng.runIfIdle(w, "info string Can't set Option while searching", func() {
+				eng.handleSetOption(args)
+			})
 
 		case "position":
-			if err := eng.handlePosition(args); err != nil {
-				fmt.Fprintf(w, "info string %v\n", err)
-			}
+			eng.runIfIdle(w, "info string Can't set Position while searching", func() {
+				if err := eng.handlePosition(args); err != nil {
+					fmt.Fprintf(w, "info string %v\n", err)
+				}
+			})
 
 		case "ucinewgame":
-			eng.cancelSearchAndWait()
-			eng.mu.Lock()
-			eng.ss.PrepareForSearch()
-			eng.ss.ClearTables()
-			eng.mu.Unlock()
-
-		case "isready":
-			fmt.Fprintln(w, "readyok")
+			eng.runIfIdle(w, "info string Can't start new game while searching", func() {
+				eng.mu.Lock()
+				main := eng.threads[0]
+				main.PrepareForSearch()
+				main.ClearTables()
+				for _, helper := range eng.threads[1:] {
+					helper.ClearLocal()
+				}
+				eng.mu.Unlock()
+			})
 
 		case "go":
-			eng.cancelSearchAndWait()
-			eng.handleGo(w, args)
+			eng.runIfIdle(w, "info string Already searching", func() {
+				eng.handleGo(w, args)
+			})
 
 		case "stop":
 			eng.cancelSearchAndWait()
 
 		case "perft":
-			if len(args) == 0 {
-				break
-			}
+			eng.runIfIdle(w, "info string Can't run Perft while searching", func() {
+				if len(args) == 0 {
+					return
+				}
 
-			depth, err := strconv.Atoi(args[0])
-			if err != nil {
-				break
-			}
+				depth, err := strconv.Atoi(args[0])
+				if err != nil {
+					return
+				}
 
-			eng.cancelSearchAndWait()
+				eng.mu.Lock()
+				pos := eng.pos
+				eng.mu.Unlock()
 
-			eng.mu.Lock()
-			pos := eng.pos
-			eng.mu.Unlock()
-
-			perftRes := board.Perft(&pos, depth)
-			fmt.Fprintln(w, "total:", perftRes.Nodes)
-			fmt.Fprintln(w, "time:", perftRes.Time)
-			fmt.Fprintln(w, "nps:", perftRes.NPS)
+				perftRes := board.Perft(&pos, depth)
+				fmt.Fprintln(w, "total:", perftRes.Nodes)
+				fmt.Fprintln(w, "time:", perftRes.Time)
+				fmt.Fprintln(w, "nps:", perftRes.NPS)
+			})
 
 		case "d":
 			eng.mu.Lock()
@@ -119,14 +108,22 @@ func Loop(r io.Reader, w io.Writer) {
 	}
 }
 
-func (e *engine) cancelSearch() {
+func (e *Engine) cancelSearch() {
 	e.mu.Lock()
-	e.ss.Stop = true
+	e.shared.Stop.Store(true)
 	e.mu.Unlock()
 }
 
 // cancels and waits until the engine quits the search
-func (e *engine) cancelSearchAndWait() {
+func (e *Engine) cancelSearchAndWait() {
 	e.cancelSearch()
 	e.running.Wait()
+}
+
+func (e *Engine) runIfIdle(w io.Writer, message string, run func()) {
+	if e.isSearching() {
+		fmt.Fprintln(w, message)
+		return
+	}
+	run()
 }

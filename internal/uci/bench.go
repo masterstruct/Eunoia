@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/masterstruct/Eunoia/internal/board"
-	"github.com/masterstruct/Eunoia/internal/tt"
 )
 
 const benchDepth = 13
@@ -17,7 +16,8 @@ type benchResult struct {
 
 func Bench() {
 	eng := newEngine()
-	eng.ss.Init(tt.DefaultSizeMiB)
+	main := eng.threads[0]
+	main.Quiet = true
 
 	var totalNodes uint64
 	var totalTime time.Duration
@@ -25,10 +25,9 @@ func Bench() {
 	fmt.Println("Benchmarking...")
 
 	for _, benchStruct := range benchPositions {
-		eng.ss.PrepareForSearch()
-		eng.ss.ClearTables()
-		eng.ss.Quiet = true
-		eng.ss.MaxDepth = benchDepth
+		main.PrepareForSearch()
+		main.ClearTables()
+		main.MaxDepth = benchDepth
 
 		board.SetChess960(benchStruct.frc)
 		pos, err := board.ParseFEN(benchStruct.fen)
@@ -49,13 +48,14 @@ func Bench() {
 	fmt.Println("-==-==-==-==-==-==-==-==-")
 }
 
-func (e *engine) searchBenchPos() benchResult {
+func (e *Engine) searchBenchPos() benchResult {
 	start := time.Now()
 
-	e.ss.SearchBestMove(e.pos)
+	main := e.threads[0]
+	main.SearchBestMove(e.pos)
 
 	return benchResult{
-		nodes: e.ss.Nodes,
+		nodes: main.Nodes(),
 		time:  time.Since(start),
 	}
 }

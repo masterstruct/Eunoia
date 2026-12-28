@@ -58,16 +58,16 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	singularSearch := singular != board.NullMove
 
 	// TT lookup
-	ttEntry, ttHit := ss.tt.Probe(pos.Hash)
+	ttEntry, ttHit := ss.TT().Probe(pos.Hash)
 	ttMove := board.NullMove
 	ttFlag := tt.Lower
 	ttScore := -INF
 	var ttDepth int32
 	if ttHit {
-		ttMove = ttEntry.Move
+		ttMove = ttEntry.Move()
 		ttFlag = ttEntry.Flag()
-		ttScore = scoreFromTT(ttEntry.Score, ply)
-		ttDepth = int32(ttEntry.Depth)
+		ttScore = scoreFromTT(ttEntry.Score(), ply)
+		ttDepth = ttEntry.Depth()
 
 		// TT cutoffs
 		if !singularSearch && !isPV && ttDepth >= depth &&
@@ -118,8 +118,8 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 
 			newPos := pos
 			newPos.MakeNullMove()
-			ss.tt.Prefetch(newPos.Hash)
-			ss.Nodes++
+			ss.TT().Prefetch(newPos.Hash)
+			ss.IncrementNodes()
 
 			ss.Keys.Push(newPos.Hash)
 			score := -ss.negamax(newPos, reducedDepth, ply+1, -beta, -beta+1)
@@ -333,7 +333,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	}
 
 	if !singularSearch {
-		ss.tt.Store(pos.Hash, bestMove, scoreToTT(bestScore, ply), depth, flag)
+		ss.TT().Store(pos.Hash, bestMove, scoreToTT(bestScore, ply), depth, flag)
 	}
 
 	return bestScore

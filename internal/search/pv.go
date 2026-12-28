@@ -63,7 +63,7 @@ func (ss *SearchState) printPV(w io.Writer, score int32, bound tt.TTFlag) {
 
 	var buf bytes.Buffer
 
-	nodes := ss.Nodes
+	nodes := ss.Nodes()
 
 	elapsed := max(time.Since(ss.StartTime).Milliseconds(), 1)
 	nps := 1000 * nodes / uint64(elapsed)
@@ -92,7 +92,7 @@ func (ss *SearchState) printPV(w io.Writer, score int32, bound tt.TTFlag) {
 	buf.WriteString(" nps ")
 	buf.WriteString(strconv.FormatUint(nps, 10))
 	buf.WriteString(" hashfull ")
-	buf.WriteString(strconv.FormatUint(ss.tt.Hashfull(), 10))
+	buf.WriteString(strconv.FormatUint(ss.TT().Hashfull(), 10))
 	buf.WriteString(" time ")
 	buf.WriteString(strconv.FormatInt(elapsed, 10))
 	buf.WriteString(" pv")

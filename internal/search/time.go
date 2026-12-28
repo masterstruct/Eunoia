@@ -7,16 +7,15 @@ import (
 )
 
 type TimeManager struct {
-	Stop     bool
 	MaxDepth uint16
 
 	// set once in ss.Init and changed with `UpdateMoveOverhead`.
 	// should persist between `ucinewgame` calls - do NOT clear
 	MoveOverhead uint
 
-	Nodes, MaxNodes, SoftNodes uint64
-	StartTime                  time.Time
-	MaxTime, SoftTime          time.Duration
+	LocalNodes, MaxNodes, SoftNodes uint64
+	StartTime                       time.Time
+	MaxTime, SoftTime               time.Duration
 }
 
 type LimitType int
@@ -42,16 +41,18 @@ const (
 )
 
 func (ss *SearchState) hardLimitReached() bool {
-	if ss.Stop {
+	if ss.MaxNodes > 0 && ss.Nodes() >= ss.MaxNodes {
 		return true
 	}
-	if ss.MaxNodes > 0 && ss.Nodes >= ss.MaxNodes {
+
+	if ss.LocalNodes&2047 != 0 {
+		return false
+	}
+
+	if ss.MaxTime > 0 && time.Since(ss.StartTime) >= ss.MaxTime {
 		return true
 	}
-	if ss.Nodes&2047 == 0 && // check hard time limit every 2048 nodes
-		ss.MaxTime > 0 && time.Since(ss.StartTime) >= ss.MaxTime {
-		return true
-	}
+
 	if ss.depth > ss.MaxDepth {
 		return true
 	}
@@ -59,10 +60,9 @@ func (ss *SearchState) hardLimitReached() bool {
 }
 
 func (ss *SearchState) softLimitReached() bool {
-	return ss.Stop ||
-		(ss.SoftNodes > 0 && ss.Nodes >= ss.SoftNodes) ||
-		ss.depth > ss.MaxDepth ||
-		(ss.SoftTime > 0 && time.Since(ss.StartTime) >= ss.scaledSoftTime())
+	return (ss.SoftNodes > 0 && ss.Nodes() >= ss.SoftNodes) ||
+		(ss.SoftTime > 0 && time.Since(ss.StartTime) >= ss.scaledSoftTime()) ||
+		ss.depth > ss.MaxDepth
 }
 
 func (ss *SearchState) ShouldStop(limitType LimitType) bool {
@@ -71,8 +71,11 @@ func (ss *SearchState) ShouldStop(limitType LimitType) bool {
 		return false
 	}
 
-	if ss.Stop {
+	if ss.Stop() {
 		return true
+	}
+	if !ss.main {
+		return false
 	}
 
 	stop := false
@@ -85,7 +88,7 @@ func (ss *SearchState) ShouldStop(limitType LimitType) bool {
 	}
 
 	if stop {
-		ss.Stop = true
+		ss.Shared.Stop.Store(true)
 	}
 	return stop
 }
@@ -127,9 +130,8 @@ type GoLimits struct {
 }
 
 func (tm *TimeManager) resetTimeManager() {
-	tm.Stop = false
 	tm.MaxDepth = MaxPly
-	tm.Nodes = 0
+	tm.LocalNodes = 0
 	tm.MaxNodes = 0
 	tm.SoftNodes = 0
 	tm.StartTime = time.Now()

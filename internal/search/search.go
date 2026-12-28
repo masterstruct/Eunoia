@@ -68,7 +68,9 @@ iterativeDeepening:
 }
 
 func (ss *SearchState) handleNoLegalMoves(pos *board.Position) board.Move {
-	fmt.Println("info error no legal moves")
+	if ss.main && !ss.Quiet {
+		fmt.Println("info error no legal moves")
+	}
 
 	score := int32(0) // stalemate
 	if pos.InCheck() {
@@ -84,8 +86,8 @@ func (ss *SearchState) makeMove(pos *board.Position, move board.Move, ply uint16
 	ss.stack[ply].cont = ss.history.ContEntry(pos, move)
 	pos.Make(move)
 	ss.Keys.Push(pos.Hash)
-	ss.tt.Prefetch(pos.Hash)
-	ss.Nodes++
+	ss.TT().Prefetch(pos.Hash)
+	ss.IncrementNodes()
 }
 
 func (ss *SearchState) unmakeMove(ply uint16) {

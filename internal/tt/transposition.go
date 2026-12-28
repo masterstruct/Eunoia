@@ -3,6 +3,7 @@ package tt
 import (
 	"math/bits"
 	"runtime/debug"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/masterstruct/Eunoia/internal/board"
@@ -43,14 +44,45 @@ func TTFlagFromScore(score, alpha, beta int32) TTFlag {
 
 type Entry struct {
 	key   uint64
-	Move  board.Move
-	Score int16
-	Depth uint8
+	move  board.Move
+	score int16
+	depth uint8
 	flags Flags
 }
 
 func (e *Entry) Flag() TTFlag {
 	return e.flags.bound()
+}
+
+func (e *Entry) Move() board.Move {
+	return e.move
+}
+
+func (e *Entry) Score() int16 {
+	return e.score
+}
+
+func (e *Entry) Depth() int32 {
+	return int32(e.depth)
+}
+
+// [8b flags][8b depth][16b reserved][16b score][16b move]
+func (e *Entry) packData() uint64 {
+	return uint64(e.move) |
+		uint64(uint16(e.score))<<16 |
+		/* reserved */
+		uint64(e.depth)<<48 |
+		uint64(e.flags)<<56
+}
+
+func unpackData(key, data uint64) Entry {
+	return Entry{
+		key:   key,
+		move:  board.Move(data),
+		score: int16(data >> 16),
+		depth: uint8(data >> 48),
+		flags: Flags(data >> 56),
+	}
 }
 
 // TODO: ttpv, age
@@ -61,11 +93,16 @@ func NewFlags(flag TTFlag) Flags {
 }
 
 func (f Flags) bound() TTFlag {
-	return TTFlag(f)
+	return TTFlag(f & 3)
+}
+
+type slot struct {
+	data  atomic.Uint64 // packed Entry
+	check atomic.Uint64 // key ^ data
 }
 
 type Table struct {
-	entries []Entry
+	entries []slot
 
 	// for hashfull
 	totalEntries uint64
@@ -75,7 +112,7 @@ func NewTable(sizeMiB uint) *Table {
 	size := sizeFromMiB(sizeMiB)
 
 	return &Table{
-		entries:      make([]Entry, size),
+		entries:      make([]slot, size),
 		totalEntries: size,
 	}
 }
@@ -104,28 +141,35 @@ func (tt *Table) Clear() {
 }
 
 func (tt *Table) Store(key uint64, move board.Move, score int16, depth int32, flag TTFlag) {
-	entry := &tt.entries[tt.index(key)]
+	slot := &tt.entries[tt.index(key)]
+	data := slot.data.Load()
+	entry := unpackData(slot.check.Load()^data, data)
 
 	if key == entry.key {
-		if flag != Exact && depth+4 <= int32(entry.Depth) {
+		if flag != Exact && depth+4 <= entry.Depth() {
 			return
 		}
 		if move == board.NullMove {
-			move = entry.Move
+			move = entry.move
 		}
 	}
 
-	*entry = Entry{
+	newEntry := Entry{
 		key:   key,
-		Move:  move,
-		Score: score,
-		Depth: uint8(depth),
+		move:  move,
+		score: score,
+		depth: uint8(depth),
 		flags: NewFlags(flag),
 	}
+	newData := newEntry.packData()
+	slot.data.Store(newData)
+	slot.check.Store(key ^ newData)
 }
 
 func (tt *Table) Probe(key uint64) (Entry, bool) {
-	entry := tt.entries[tt.index(key)]
+	slot := &tt.entries[tt.index(key)]
+	data := slot.data.Load()
+	entry := unpackData(slot.check.Load()^data, data)
 	return entry, entry.key == key
 }
 
@@ -137,7 +181,9 @@ func (tt *Table) index(key uint64) uint64 {
 func (tt *Table) Hashfull() uint64 {
 	var count uint64
 	for i := range 1000 {
-		if tt.entries[i].flags.bound() != None {
+		slot := &tt.entries[i]
+		data := slot.data.Load()
+		if Flags(data>>56).bound() != None {
 			count++
 		}
 	}
@@ -149,6 +195,6 @@ func sizeFromMiB(mb uint) uint64 {
 		mb = DefaultSizeMiB
 	}
 	bytes := mb * 1024 * 1024
-	entries := bytes / uint(unsafe.Sizeof(Entry{}))
+	entries := bytes / uint(unsafe.Sizeof(slot{}))
 	return uint64(entries)
 }

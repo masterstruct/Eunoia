@@ -2,85 +2,14 @@ package uci
 
 import (
 	"fmt"
-	"io"
 	"strconv"
 	"strings"
 
 	"github.com/masterstruct/Eunoia/internal/board"
-	"github.com/masterstruct/Eunoia/internal/search"
 )
 
-func (e *engine) handleGo(w io.Writer, args []string) {
-	e.mu.Lock()
-	state := e.ss
-	state.PrepareForSearch()
-	pos := e.pos
-	state.Keys.SetFromGame(&e.gameHistory)
-	e.mu.Unlock()
-
-	limits := search.GoLimits{}
-
-	// returns the integer following args[i] and ok bool
-	intArg := func(i int) (int64, bool) {
-		if i+1 >= len(args) {
-			return 0, false
-		}
-		n, err := strconv.ParseInt(args[i+1], 10, 64)
-		return n, err == nil
-	}
-
-	for i, arg := range args {
-		switch arg {
-		case "movetime":
-			if v, ok := intArg(i); ok {
-				limits.MoveTime = v
-			}
-		case "nodes":
-			if v, ok := intArg(i); ok {
-				limits.Nodes = v
-			}
-		case "wtime":
-			if v, ok := intArg(i); ok {
-				limits.WTime = v
-			}
-		case "btime":
-			if v, ok := intArg(i); ok {
-				limits.BTime = v
-			}
-		case "winc":
-			if v, ok := intArg(i); ok {
-				limits.WInc = v
-			}
-		case "binc":
-			if v, ok := intArg(i); ok {
-				limits.BInc = v
-			}
-		case "depth":
-			if v, ok := intArg(i); ok {
-				limits.Depth = v
-			}
-		case "infinite":
-			limits.Infinite = true
-		}
-	}
-
-	e.mu.Lock()
-	e.ss.SetLimits(limits, pos.SideToMove)
-	e.mu.Unlock()
-
-	e.running.Go(func() {
-		move := state.SearchBestMove(pos)
-
-		if move == board.NullMove {
-			fmt.Fprintln(w, "bestmove 0000")
-			return
-		}
-		fmt.Fprintf(w, "bestmove %s\n", move.String())
-	})
-}
-
 // position [fen <fenstring> | startpos] [moves <move1> ... <movei>]
-func (e *engine) handlePosition(args []string) error {
+func (e *Engine) handlePosition(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("uci: position requires arguments")
 	}
@@ -197,7 +126,7 @@ func matchesUCIMove(move board.Move, from, to board.Square, text string) bool {
 	return move.Promo().String() == text[4]
 }
 
-func (e *engine) handleSetOption(args []string) {
+func (e *Engine) handleSetOption(args []string) {
 	n := len(args)
 	if n < 2 || args[0] != "name" {
 		return
@@ -220,6 +149,12 @@ func (e *engine) handleSetOption(args []string) {
 	}
 
 	switch name {
+	case "Threads":
+		threads, err := strconv.Atoi(value)
+		if err == nil {
+			e.setThreads(threads)
+		}
+
 	case "UCI_Chess960":
 		chess960 := value == "true"
 		board.SetChess960(chess960)
@@ -231,20 +166,20 @@ func (e *engine) handleSetOption(args []string) {
 		mib, err := strconv.Atoi(value)
 		if err == nil && mib > 0 {
 			e.mu.Lock()
-			e.ss.ResizeTT(uint(mib))
+			e.threads[0].TT().Resize(uint(mib))
 			e.mu.Unlock()
 		}
 
 	case "Clear Hash":
 		e.mu.Lock()
-		e.ss.ClearTT()
+		e.threads[0].TT().Clear()
 		e.mu.Unlock()
 
 	case "Move Overhead":
 		ms, err := strconv.Atoi(value)
 		if err == nil {
 			e.mu.Lock()
-			e.ss.UpdateMoveOverhead(ms)
+			e.threads[0].UpdateMoveOverhead(ms)
 			e.mu.Unlock()
 		}
 	}
