@@ -103,7 +103,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	if !isPV && !inCheck && !singularSearch {
 		// reverse futility pruning
 		rfpMargin := rfpMargin(depth, improving)
-		if !ttHit && staticEval >= beta+rfpMargin {
+		if staticEval-rfpMargin >= beta {
 			return staticEval
 		}
 
