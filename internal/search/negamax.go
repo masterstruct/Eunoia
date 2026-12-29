@@ -17,7 +17,7 @@ const (
 	hpMaxDepth = 4
 	hpScale    = -2048
 
-	rfpScale    = 150
+	rfpScale    = 85
 	rfpImpScale = 50
 
 	fpBase  = 100
