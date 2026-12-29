@@ -19,6 +19,7 @@ const (
 
 	rfpScale    = 85
 	rfpImpScale = 50
+	rfpMaxDepth = 11
 
 	fpBase  = 100
 	fpScale = 50
@@ -102,8 +103,8 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	// pre-moveloop pruning
 	if !isPV && !inCheck && !singularSearch {
 		// reverse futility pruning
-		rfpMargin := rfpMargin(depth, improving)
-		if staticEval-rfpMargin >= beta {
+		if depth <= rfpMaxDepth &&
+			staticEval-rfpMargin(depth, improving) >= beta {
 			return staticEval
 		}
 
