@@ -189,26 +189,28 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			historyScore = ss.history.Quiet.Get(stm, from, to)
 		}
 
-		// futility pruning
-		futilityMargin := fpBase + fpScale*depth
-		if !isRoot && isQuiet && !inCheck && !isMated &&
-			depth < fpMaxDepth && staticEval+futilityMargin <= alpha {
-			movePicker.skipQuiets = true
-			continue
-		}
+		if isQuiet && !isMated && !movePicker.NoMoreQuiets() {
+			// futility pruning
+			futilityMargin := fpBase + fpScale*depth
+			if !isRoot && !inCheck &&
+				depth < fpMaxDepth && staticEval+futilityMargin <= alpha {
+				movePicker.skipQuiets = true
+				continue
+			}
 
-		// late move pruning
-		if !isPV && isQuiet && !inCheck && !isMated &&
-			depth <= lmpMaxDepth && searchedMoves >= lmpBase+(lmpScale*depth*depth)/(2-improvingInt32) {
-			movePicker.skipQuiets = true
-			continue
-		}
+			// late move pruning
+			if !isPV && !inCheck &&
+				depth <= lmpMaxDepth && searchedMoves >= lmpBase+(lmpScale*depth*depth)/(2-improvingInt32) {
+				movePicker.skipQuiets = true
+				continue
+			}
 
-		// history pruning
-		if !isRoot && !isMated && !isKiller && isQuiet && depth <= hpMaxDepth &&
-			historyScore < hpScale*depth*depth {
-			movePicker.skipQuiets = true
-			continue
+			// history pruning
+			if !isRoot && !isKiller && depth <= hpMaxDepth &&
+				historyScore < hpScale*depth*depth {
+				movePicker.skipQuiets = true
+				continue
+			}
 		}
 
 		// SEE pruning
