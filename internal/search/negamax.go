@@ -17,9 +17,13 @@ const (
 	hpMaxDepth = 4
 	hpScale    = -2048
 
-	rfpScale    = 85
-	rfpImpScale = 50
 	rfpMaxDepth = 11
+	rfpBase     = 0
+	rfpScale    = 85
+	rfpQuad     = 640
+	rfpImpBase  = -42
+	rfpImpScale = 50
+	rfpImpQuad  = 832
 
 	fpBase  = 100
 	fpScale = 50
@@ -352,7 +356,7 @@ func (ss *SearchState) improvement(ply uint16, staticEval int32, inCheck bool) i
 
 func rfpMargin(depth int32, improving bool) int32 {
 	if improving {
-		return depth * rfpImpScale
+		return rfpImpBase + depth*rfpImpScale + rfpImpQuad*depth*depth/128
 	}
-	return depth * rfpScale
+	return rfpBase + depth*rfpScale + rfpQuad*depth*depth/128
 }
