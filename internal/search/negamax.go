@@ -100,6 +100,15 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 		improvingInt32 = 1
 	}
 
+	// hindsight extension
+	if !isRoot && !inCheck && !singularSearch &&
+		depth >= 1 && ss.stack[ply-1].reduction >= 3 &&
+		isDefined(ss.stack[ply-1].staticEval) &&
+		staticEval < -ss.stack[ply-1].staticEval {
+
+		depth++
+	}
+
 	// pre-moveloop pruning
 	if !isPV && !inCheck && !singularSearch {
 		// reverse futility pruning
@@ -264,7 +273,10 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			}
 
 			lmrDepth := min(max(newDepth-lmr, 1), newDepth)
+
+			ss.stack[ply].reduction = lmr
 			score = -ss.negamax(newPos, lmrDepth, ply+1, -alpha-1, -alpha)
+			ss.stack[ply].reduction = 0
 
 			if lmr > 0 && score > alpha {
 				score = -ss.negamax(newPos, newDepth, ply+1, -alpha-1, -alpha)

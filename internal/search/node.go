@@ -11,6 +11,7 @@ type Node struct {
 	killer     board.Move
 	excluded   board.Move
 	cont       *history.ContEntry // holds piece that moved and to square
+	reduction  int32
 }
 
 // headroom if accessing stack[ply+N]
@@ -24,6 +25,7 @@ func (stack *NodeStack) reset() {
 			killer:     board.NullMove,
 			excluded:   board.NullMove,
 			cont:       nil,
+			reduction:  0,
 		}
 	}
 }
