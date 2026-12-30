@@ -150,7 +150,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 				}
 
 				if verifScore >= beta {
-					return score
+					return verifScore
 				}
 			}
 		}
