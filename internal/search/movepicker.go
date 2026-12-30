@@ -172,14 +172,6 @@ func isGoodNoisy(pos *board.Position, move board.Move) bool {
 	return see(pos, move, threshold)
 }
 
-func gravity(current, update, max int32) int32 {
-	return gravityBase(current, update, current, max)
-}
-
-func gravityBase(current, update, base, max int32) int32 {
-	absUpdate := update
-	if absUpdate < 0 {
-		absUpdate = -absUpdate
-	}
-	return current + update - base*absUpdate/max
+func (mp *MovePicker) NoMoreQuiets() bool {
+	return mp.skipQuiets || mp.stage > Quiets
 }
