@@ -25,6 +25,7 @@ const (
 	fpScale = 50
 
 	seDoubleExtMargin = 20
+	seTripleExtMargin = 60
 )
 
 func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alpha, beta int32) int32 {
@@ -239,8 +240,16 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			if score < sBeta {
 				extension = 1
 
-				if !isPV && score < sBeta-seDoubleExtMargin {
-					extension = 2
+				if !isPV {
+					// double extension
+					if score < sBeta-seDoubleExtMargin {
+						extension++
+					}
+
+					// triple extension
+					if isQuiet && score <= sBeta-seTripleExtMargin {
+						extension++
+					}
 				}
 			}
 		}
