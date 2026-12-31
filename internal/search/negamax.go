@@ -166,6 +166,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	movePicker := NewMovePicker(ply, ttMove, false, contIndices)
 
 	var quietsTried board.Movelist
+	var quietCount int
 
 	var score int32
 
@@ -187,6 +188,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 		var historyScore int32
 		if isQuiet {
 			historyScore = ss.history.Quiet.Get(stm, from, to)
+			quietCount++
 		}
 
 		if isQuiet && !isMated && !movePicker.NoMoreQuiets() {
@@ -259,6 +261,9 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			if depth >= lmrMinDepth && searchedMoves >= lmrMinMoves && isQuiet {
 				lmr = getLMR(newDepth, searchedMoves)
 				if !improving {
+					lmr++
+				}
+				if isQuiet && !isPV && quietCount >= 4 {
 					lmr++
 				}
 			}
