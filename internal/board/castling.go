@@ -215,3 +215,15 @@ func validateRookSquare(rookSq, kingSq Square, rooks Bitboard, color Color) erro
 	}
 	return nil
 }
+
+func (pos *Position) removeCastlingRight(color Color, sq Square) {
+	if sq.Rank() == color.ExpectedKingRank() {
+		if ok, right := pos.Castling.HasSquare(sq); ok {
+			pos.Castling.Remove(right)
+		}
+	}
+
+	if sq == pos.KingSq[color] {
+		pos.Castling.Clear(color)
+	}
+}

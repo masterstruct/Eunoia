@@ -33,6 +33,8 @@ const (
 	FileF
 	FileG
 	FileH
+
+	NoFile File = -1
 )
 
 const (

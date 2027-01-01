@@ -11,7 +11,10 @@ func wantPosition(placements []placement, stm Color, castling Castling, epSq Squ
 
 	pos.SideToMove = stm
 	pos.Castling = castling
-	pos.EnPassant = epSq
+	pos.EnPassant = NoFile
+	if epSq != NoSquare {
+		pos.EnPassant = epSq.File()
+	}
 	pos.HalfmoveClock = halfmove
 	pos.Ply = ply
 
@@ -40,7 +43,7 @@ func assertPositionEqual(t *testing.T, got, want Position, fen string) {
 		t.Errorf("%q: castling rights: got %v want %v", fen, got.Castling, want.Castling)
 	}
 	if got.EnPassant != want.EnPassant {
-		t.Errorf("%q: en passant: got %v want %v", fen, got.EnPassant, want.EnPassant)
+		t.Errorf("%q: en passant: got %v want %v", fen, got.EnPassantSq(), want.EnPassantSq())
 	}
 	if got.HalfmoveClock != want.HalfmoveClock {
 		t.Errorf("%q: halfmove clock: got %v want %v", fen, got.HalfmoveClock, want.HalfmoveClock)

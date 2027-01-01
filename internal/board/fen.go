@@ -19,6 +19,7 @@ var (
 	errInvalidRankDigit      = errors.New("fen: empty-square digit must be between 1 and 8")
 	errInvalidRankLength     = errors.New("fen: each rank must total exactly 8 squares")
 	errInvalidSideToMove     = errors.New("fen: side to move must be 'w' or 'b'")
+	errInvalidEnPassantRank  = errors.New("fen: en passant rank does not match side to move")
 	errInvalidHalfmoveClock  = errors.New("fen: halfmove clock must be a non-negative integer between 0 and 100")
 	errInvalidFullmoveNumber = errors.New("fen: fullmove number must be a positive integer starting from 1")
 	errInvalidKingCount      = errors.New("fen: each side must have exactly one king")
@@ -111,7 +112,17 @@ func ParseFEN(fen string) (Position, error) {
 	if err != nil {
 		return pos, fmt.Errorf("%w: %q", err, fen)
 	}
-	pos.EnPassant = sq
+	pos.EnPassant = NoFile
+	if sq != NoSquare {
+		expected := Rank3
+		if pos.SideToMove == White {
+			expected = Rank6
+		}
+		if sq.Rank() != expected {
+			return pos, fmt.Errorf("%w: %q", errInvalidEnPassantRank, fen)
+		}
+		pos.EnPassant = sq.File()
+	}
 
 	// halfmove clock
 	if n >= 5 {
@@ -190,7 +201,7 @@ func (pos *Position) FEN() string {
 	sb.WriteByte(' ')
 	sb.WriteString(pos.Castling.String(pos.Chess960))
 	sb.WriteByte(' ')
-	sb.WriteString(pos.EnPassant.String())
+	sb.WriteString(pos.EnPassantSq().String())
 	sb.WriteByte(' ')
 	sb.WriteString(strconv.Itoa(int(pos.HalfmoveClock)))
 	sb.WriteByte(' ')

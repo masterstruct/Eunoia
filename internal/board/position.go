@@ -21,7 +21,7 @@ type Position struct {
 
 	Ply           uint16
 	HalfmoveClock uint8
-	EnPassant     Square
+	EnPassant     File
 	KingSq        [2]Square
 	Castling      Castling
 	SideToMove    Color
@@ -91,6 +91,18 @@ func (pos *Position) PieceOn(sq Square) Piece {
 	return pos.Board[sq]
 }
 
+func (pos *Position) EnPassantSq() Square {
+	if pos.EnPassant == NoFile {
+		return NoSquare
+	}
+
+	rank := Rank3
+	if pos.SideToMove == White {
+		rank = Rank6
+	}
+	return NewSquare(pos.EnPassant, rank)
+}
+
 func (pos *Position) HasNonPawns() bool {
 	return !(pos.Us() &^ (pos.Pieces[King] | pos.Pieces[Pawn])).IsEmpty()
 }
@@ -107,7 +119,7 @@ func NewPosition() Position {
 	pos := Position{
 		SideToMove:    White,
 		Castling:      noCastling,
-		EnPassant:     NoSquare,
+		EnPassant:     NoFile,
 		HalfmoveClock: 0,
 		Ply:           0,
 		Hash:          69420,

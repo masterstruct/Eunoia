@@ -301,7 +301,7 @@ func makemove_assertPositionEqual(t *testing.T, got, want Position) {
 		t.Errorf("CastlingRights mismatch\ngot: %v\nwant: %v", got.Castling, want.Castling)
 	}
 	if got.EnPassant != want.EnPassant {
-		t.Errorf("EnPassant mismatch\ngot: %v\nwant: %v", got.EnPassant, want.EnPassant)
+		t.Errorf("EnPassant mismatch\ngot: %v\nwant: %v", got.EnPassantSq(), want.EnPassantSq())
 	}
 	if got.HalfmoveClock != want.HalfmoveClock {
 		t.Errorf("HalfmoveClock mismatch\ngot: %v\nwant: %v", got.HalfmoveClock, want.HalfmoveClock)

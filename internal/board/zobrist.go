@@ -60,9 +60,8 @@ func (z *zobrist) ComputeHash(pos *Position) uint64 {
 	}
 
 	hash ^= z.CastlingKey(pos.Castling.ToIndex())
-	epSq := pos.EnPassant
-	if epSq != NoSquare {
-		hash ^= z.EnPassantKey(epSq.File())
+	if pos.EnPassant != NoFile {
+		hash ^= z.EnPassantKey(pos.EnPassant)
 	}
 
 	if pos.SideToMove == Black {

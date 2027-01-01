@@ -102,7 +102,7 @@ func GenPawnMoves(pos *Position, filter MoveFilter, evasionMask Bitboard, moveli
 	pawns := pos.Pawns(stm)
 
 	if filter.genNoisies() {
-		if pos.EnPassant != NoSquare {
+		if pos.EnPassant != NoFile {
 			collectEnPassant(pos, pawns, movelist)
 		}
 		collectPawnCaptures(pos, pawns, pinned, kingSq, evasionMask, movelist)
@@ -124,7 +124,7 @@ func GenPawnMoves(pos *Position, filter MoveFilter, evasionMask Bitboard, moveli
 }
 
 func collectEnPassant(pos *Position, pawns Bitboard, movelist *Movelist) {
-	epSq := pos.EnPassant
+	epSq := pos.EnPassantSq()
 	nstm := pos.SideToMove.Opponent()
 	attackers := PawnAttacks[nstm][epSq] & pawns
 	for !attackers.IsEmpty() {
