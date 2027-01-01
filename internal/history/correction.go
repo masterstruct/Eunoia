@@ -45,11 +45,11 @@ func (h *CorrHist) Clear() {
 func (h *CorrHist) Correction(pos *board.Position) int32 {
 	stm := pos.SideToMove
 
-	corr := h.get(stm, getPawnHash(pos), corrPawn) * corrPawnWeight
-	corr += h.get(stm, getMinorHash(pos), corrMinor) * corrMinorWeight
-	corr += h.get(stm, getMajorHash(pos), corrMajor) * corrMajorWeight
-	corr += h.get(stm, getNonPawnHash(pos, board.White), corrWhite) * corrNonPawnWeight
-	corr += h.get(stm, getNonPawnHash(pos, board.Black), corrBlack) * corrNonPawnWeight
+	corr := h.get(stm, pos.PawnHash, corrPawn) * corrPawnWeight
+	corr += h.get(stm, pos.MinorHash, corrMinor) * corrMinorWeight
+	corr += h.get(stm, pos.MajorHash, corrMajor) * corrMajorWeight
+	corr += h.get(stm, pos.NonPawnHash[board.White], corrWhite) * corrNonPawnWeight
+	corr += h.get(stm, pos.NonPawnHash[board.Black], corrBlack) * corrNonPawnWeight
 
 	return corr / corrMax
 }
@@ -58,58 +58,13 @@ func (h *CorrHist) Update(pos *board.Position, depth int32, score, staticEval in
 	stm := pos.SideToMove
 	bonus := corrBonus(score-staticEval, depth)
 
-	h.update(stm, corrPawn, getPawnHash(pos), bonus)
-	h.update(stm, corrMinor, getMinorHash(pos), bonus)
-	h.update(stm, corrMajor, getMajorHash(pos), bonus)
-	h.update(stm, corrWhite, getNonPawnHash(pos, board.White), bonus)
-	h.update(stm, corrBlack, getNonPawnHash(pos, board.Black), bonus)
+	h.update(stm, corrPawn, pos.PawnHash, bonus)
+	h.update(stm, corrMinor, pos.MinorHash, bonus)
+	h.update(stm, corrMajor, pos.MajorHash, bonus)
+	h.update(stm, corrWhite, pos.NonPawnHash[board.White], bonus)
+	h.update(stm, corrBlack, pos.NonPawnHash[board.Black], bonus)
 }
 
 func corrBonus(diff int32, depth int32) int32 {
 	return (diff * depth) / 8
-}
-
-// TODO: update incrementally in makemove
-func getPawnHash(pos *board.Position) uint64 {
-	var key uint64
-	wp := pos.Pawns(board.White)
-	bp := pos.Pawns(board.Black)
-
-	for !wp.IsEmpty() {
-		key ^= board.ZobristTable.PieceKey(board.WhitePawn, wp.PopLSB())
-	}
-	for !bp.IsEmpty() {
-		key ^= board.ZobristTable.PieceKey(board.BlackPawn, bp.PopLSB())
-	}
-	return key
-}
-
-func getNonPawnHash(pos *board.Position, stm board.Color) uint64 {
-	var key uint64
-	pieces := pos.Colors[stm] &^ pos.Pieces[board.Pawn]
-	for !pieces.IsEmpty() {
-		sq := pieces.PopLSB()
-		key ^= board.ZobristTable.PieceKey(pos.PieceOn(sq), sq)
-	}
-	return key
-}
-
-func getMinorHash(pos *board.Position) uint64 {
-	var key uint64
-	pieces := pos.Pieces[board.Knight] | pos.Pieces[board.Bishop] | pos.Pieces[board.King]
-	for !pieces.IsEmpty() {
-		sq := pieces.PopLSB()
-		key ^= board.ZobristTable.PieceKey(pos.PieceOn(sq), sq)
-	}
-	return key
-}
-
-func getMajorHash(pos *board.Position) uint64 {
-	var key uint64
-	pieces := pos.Pieces[board.Rook] | pos.Pieces[board.Queen] | pos.Pieces[board.King]
-	for pieces != 0 {
-		sq := pieces.PopLSB()
-		key ^= board.ZobristTable.PieceKey(pos.PieceOn(sq), sq)
-	}
-	return key
 }
