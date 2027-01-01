@@ -11,7 +11,10 @@ func wantPosition(placements []placement, stm Color, castling Castling, epSq Squ
 
 	pos.SideToMove = stm
 	pos.Castling = castling
-	pos.EnPassant = epSq
+	pos.EnPassant = NoFile
+	if epSq != NoSquare {
+		pos.EnPassant = epSq.File()
+	}
 	pos.HalfmoveClock = halfmove
 	pos.Ply = ply
 
@@ -40,7 +43,7 @@ func assertPositionEqual(t *testing.T, got, want Position, fen string) {
 		t.Errorf("%q: castling rights: got %v want %v", fen, got.Castling, want.Castling)
 	}
 	if got.EnPassant != want.EnPassant {
-		t.Errorf("%q: en passant: got %v want %v", fen, got.EnPassant, want.EnPassant)
+		t.Errorf("%q: en passant: got %v want %v", fen, got.EnPassantSq(), want.EnPassantSq())
 	}
 	if got.HalfmoveClock != want.HalfmoveClock {
 		t.Errorf("%q: halfmove clock: got %v want %v", fen, got.HalfmoveClock, want.HalfmoveClock)
@@ -48,7 +51,7 @@ func assertPositionEqual(t *testing.T, got, want Position, fen string) {
 	if got.Ply != want.Ply {
 		t.Errorf("%q: ply: got %v want %v", fen, got.Ply, want.Ply)
 	}
-	wantHash := ZobristTable.ComputeHash(&want)
+	wantHash := ZobristTable.ComputeHashes(&want)
 	if got.Hash != wantHash {
 		t.Errorf("%q: hash: got %v want %v", fen, got.Hash, wantHash)
 	}
@@ -349,8 +352,8 @@ func TestParseFEN_EnPassant(t *testing.T) {
 		wantErr bool
 	}{
 		{"no en passant", "k7/8/8/8/8/8/8/7K w - - 0 1", false},
-		{"valid en passant square", "k7/8/8/8/8/8/8/7K w - e3 0 1", false},
-		{"valid en passant square rank 6", "k7/8/8/8/8/8/8/7K b - e6 0 1", false},
+		{"valid en passant square", "k7/8/8/8/3pP3/8/8/7K b - e3 0 1", false},
+		{"valid en passant square rank 6", "k7/8/8/3Pp3/8/8/8/7K w - e6 0 1", false},
 		{"invalid square garbage", "k7/8/8/8/8/8/8/7K w - z9 0 1", true},
 		{"invalid square too short", "k7/8/8/8/8/8/8/7K w - e 0 1", true},
 	}

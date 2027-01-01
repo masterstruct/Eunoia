@@ -56,11 +56,6 @@ func (c Castling) Has(right CastlingRights) bool {
 	return c[right] != NoSquare
 }
 
-func (c Castling) HasColor(color Color) bool {
-	cr := CastlingRights(color * 2)
-	return c.Has(cr) || c.Has(cr+1)
-}
-
 func (c Castling) HasSquare(square Square) (bool, CastlingRights) {
 	for i, sq := range c {
 		if sq == square {
@@ -68,29 +63,6 @@ func (c Castling) HasSquare(square Square) (bool, CastlingRights) {
 		}
 	}
 	return false, 5
-}
-
-func (c *Castling) Remove(right CastlingRights) {
-	c[right] = NoSquare
-}
-
-func (c *Castling) Clear(color Color) {
-	i := color * 2
-	c[i] = NoSquare
-	c[i+1] = NoSquare
-}
-
-// no castling => 0
-// ...
-// all castling => 15
-func (c Castling) ToIndex() uint8 {
-	var idx uint8
-	for i, sq := range c {
-		if sq != NoSquare {
-			idx |= 1 << i
-		}
-	}
-	return idx
 }
 
 func (c Castling) String(chess960 bool) string {
@@ -214,4 +186,33 @@ func validateRookSquare(rookSq, kingSq Square, rooks Bitboard, color Color) erro
 		return errInvalidCastlingState // king not on back rank
 	}
 	return nil
+}
+
+func (pos *Position) removeCastlingRight(color Color, sq Square) {
+	if sq.Rank() == color.ExpectedKingRank() {
+		if ok, right := pos.Castling.HasSquare(sq); ok {
+			pos.setCastlingRight(right, NoSquare)
+		}
+	}
+
+	if sq == pos.KingSq[color] {
+		right := CastlingRights(color * 2)
+		pos.setCastlingRight(right, NoSquare)
+		pos.setCastlingRight(right+1, NoSquare)
+	}
+}
+
+func (pos *Position) setCastlingRight(right CastlingRights, sq Square) {
+	color := Color(right / 2)
+	old := pos.Castling[right]
+	if old == sq {
+		return
+	}
+	if old != NoSquare {
+		pos.Hash ^= ZobristTable.CastlingKey(color, old.File())
+	}
+	if sq != NoSquare {
+		pos.Hash ^= ZobristTable.CastlingKey(color, sq.File())
+	}
+	pos.Castling[right] = sq
 }

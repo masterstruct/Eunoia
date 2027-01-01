@@ -33,7 +33,7 @@ func TestNewMove(t *testing.T) {
 				t.Errorf("expected IsNormal true")
 			}
 			if m.IsCapture() || m.IsPromo() || m.IsCastle() || m.IsEnPassant() || m.IsDoublePush() {
-				t.Errorf("expected quiet move but got flags set: %04b", m.RawFlags())
+				t.Errorf("expected quiet move but got flags set: %04b", m.Flag())
 			}
 		})
 	}
@@ -66,7 +66,7 @@ func TestNewDoublePush(t *testing.T) {
 				t.Errorf("expected IsNormal false")
 			}
 			if m.IsCapture() || m.IsPromo() || m.IsCastle() || m.IsEnPassant() {
-				t.Errorf("expected only double push flag set, got: %04b", m.RawFlags())
+				t.Errorf("expected only double push flag set, got: %04b", m.Flag())
 			}
 		})
 	}
@@ -98,7 +98,7 @@ func TestNewCastle(t *testing.T) {
 				t.Errorf("expected IsNormal false")
 			}
 			if m.IsCapture() || m.IsPromo() || m.IsEnPassant() || m.IsDoublePush() {
-				t.Errorf("expected only castle flag set, got: %04b", m.RawFlags())
+				t.Errorf("expected only castle flag set, got: %04b", m.Flag())
 			}
 			if gotKingside != tt.kingside {
 				t.Errorf("expected IsKingsideCastle %v, got %v", tt.kingside, gotKingside)
@@ -133,7 +133,7 @@ func TestNewCapture(t *testing.T) {
 				t.Errorf("expected IsNormal false")
 			}
 			if m.IsPromo() || m.IsCastle() || m.IsEnPassant() || m.IsDoublePush() {
-				t.Errorf("expected only capture flag set, got: %04b", m.RawFlags())
+				t.Errorf("expected only capture flag set, got: %04b", m.Flag())
 			}
 		})
 	}
@@ -168,7 +168,7 @@ func TestNewEnPassant(t *testing.T) {
 				t.Errorf("expected IsNormal false")
 			}
 			if m.IsPromo() || m.IsCastle() || m.IsDoublePush() {
-				t.Errorf("expected only en passant flag set, got: %04b", m.RawFlags())
+				t.Errorf("expected only en passant flag set, got: %04b", m.Flag())
 			}
 		})
 	}
@@ -298,7 +298,7 @@ func TestNewPromo(t *testing.T) {
 				t.Errorf("expected IsNormal false")
 			}
 			if m.IsCapture() || m.IsCastle() || m.IsEnPassant() || m.IsDoublePush() {
-				t.Errorf("expected only promo flag set, got: %04b", m.RawFlags())
+				t.Errorf("expected only promo flag set, got: %04b", m.Flag())
 			}
 		})
 	}
@@ -308,7 +308,7 @@ func TestNewPromoInvalidPieceType(t *testing.T) {
 	// edge case: bogus PieceType input falls through promoFlag's default branch
 	m := NewPromo(E7, E8, Pawn)
 	if m.IsPromo() {
-		t.Errorf("expected invalid promo piece type to NOT set promo flag, got: %04b", m.RawFlags())
+		t.Errorf("expected invalid promo piece type to NOT set promo flag, got: %04b", m.Flag())
 	}
 }
 
@@ -348,7 +348,7 @@ func TestNewCapturePromo(t *testing.T) {
 func TestNewCapturePromoInvalidPieceType(t *testing.T) {
 	m := NewCapturePromo(E7, E8, Pawn)
 	if m.IsPromo() {
-		t.Errorf("expected invalid promo piece type to NOT set promo flag, got: %04b", m.RawFlags())
+		t.Errorf("expected invalid promo piece type to NOT set promo flag, got: %04b", m.Flag())
 	}
 	if !m.IsCapture() {
 		t.Errorf("expected IsCapture to remain true even with invalid promo type")
