@@ -10,6 +10,8 @@ const (
 	lmrMaxDepth = 63
 	lmrMaxMoves = 63
 
+	lmrQuietRedMinMoves = 4
+
 	lmrBase    = 0.99
 	lmrDivisor = 3.14
 )
