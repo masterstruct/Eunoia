@@ -25,6 +25,8 @@ const (
 	fpScale = 50
 
 	seDoubleExtMargin = 20
+
+	mpSeeThreshold = -100
 )
 
 func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alpha, beta int32) int32 {
@@ -163,7 +165,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	flag := tt.Upper
 
 	contIndices := ss.NewContIndices(ply)
-	movePicker := NewMovePicker(ply, ttMove, false, contIndices)
+	movePicker := NewMovePicker(ply, ttMove, false, contIndices, mpSeeThreshold)
 
 	var quietsTried board.Movelist
 	var quietCount int

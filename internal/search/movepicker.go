@@ -23,27 +23,29 @@ const (
 )
 
 type MovePicker struct {
-	movelist    board.Movelist
-	stage       Stage
-	ttMove      board.Move
-	skipQuiets  bool
-	ply         uint16
-	badNoisies  board.Movelist
-	contIndices history.ContIndices
+	movelist     board.Movelist
+	stage        Stage
+	ttMove       board.Move
+	skipQuiets   bool
+	ply          uint16
+	badNoisies   board.Movelist
+	contIndices  history.ContIndices
+	seeThreshold int32
 }
 
-func NewMovePicker(ply uint16, ttMove board.Move, skipQuiets bool, contIndices history.ContIndices) MovePicker {
+func NewMovePicker(ply uint16, ttMove board.Move, skipQuiets bool, contIndices history.ContIndices, seeThreshold int32) MovePicker {
 	stage := TTMove
 	if ttMove == board.NullMove {
 		stage = GenerateNoisies
 	}
 	return MovePicker{
-		movelist:    board.Movelist{},
-		stage:       stage,
-		ttMove:      ttMove,
-		skipQuiets:  skipQuiets,
-		ply:         ply,
-		contIndices: contIndices,
+		movelist:     board.Movelist{},
+		stage:        stage,
+		ttMove:       ttMove,
+		skipQuiets:   skipQuiets,
+		ply:          ply,
+		contIndices:  contIndices,
+		seeThreshold: seeThreshold,
 	}
 }
 
@@ -122,7 +124,7 @@ func (mp *MovePicker) genNoisies(pos *board.Position, ss *SearchState) {
 
 		scoredMove := move.Score(score)
 
-		if !isGoodNoisy(pos, move) {
+		if !mp.isGoodNoisy(pos, move) {
 			mp.badNoisies.AddScoredMove(scoredMove)
 			continue
 		}
@@ -162,19 +164,18 @@ func (mp *MovePicker) removeTT(movelist *board.Movelist) {
 	}
 }
 
-// formula from https://asteri.sm/files/2023-02-20-viri-wiki#mvvlva
-func mvvlvaScore(victim, attacker board.PieceType) int32 {
-	return int32(victim)*1000 + 60 - int32(attacker)*10
-}
-
-func isGoodNoisy(pos *board.Position, move board.Move) bool {
+func (mp *MovePicker) isGoodNoisy(pos *board.Position, move board.Move) bool {
 	if move.IsPromo() && move.Promo() == board.Queen {
 		return true
 	}
-	threshold := int32(-100)
-	return see(pos, move, threshold)
+	return see(pos, move, mp.seeThreshold)
 }
 
 func (mp *MovePicker) NoMoreQuiets() bool {
 	return mp.skipQuiets || mp.stage > Quiets
+}
+
+// formula from https://asteri.sm/files/2023-02-20-viri-wiki#mvvlva
+func mvvlvaScore(victim, attacker board.PieceType) int32 {
+	return int32(victim)*1000 + 60 - int32(attacker)*10
 }

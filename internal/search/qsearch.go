@@ -7,6 +7,8 @@ import (
 
 const (
 	qsFutilityMargin = 150
+
+	qsSeeThreshold = 0
 )
 
 func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32) int32 {
@@ -33,7 +35,7 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 		alpha = max(alpha, staticEval)
 	}
 
-	movePicker := NewMovePicker(ply, board.NullMove, !inCheck, history.ContIndices{})
+	movePicker := NewMovePicker(ply, board.NullMove, !inCheck, history.ContIndices{}, qsSeeThreshold)
 	nextMove := func() board.Move { return movePicker.Next(&pos, ss) }
 
 	futility := staticEval + qsFutilityMargin
@@ -43,14 +45,14 @@ func (ss *SearchState) qsearch(pos board.Position, ply uint16, alpha, beta int32
 	for move := nextMove(); move != board.NullMove; move = nextMove() {
 		legalMoves++
 		if !isMated(bestScore) {
+			// SEE pruning
+			if !inCheck && movePicker.stage >= BadNoisies {
+				break
+			}
+
 			// futility pruning
 			if futility <= alpha && !see(&pos, move, 1) {
 				bestScore = max(bestScore, futility)
-				continue
-			}
-
-			// SEE pruning
-			if !inCheck && !see(&pos, move, 0) {
 				continue
 			}
 		}
