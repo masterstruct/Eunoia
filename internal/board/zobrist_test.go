@@ -4,7 +4,7 @@ import "testing"
 
 func TestComputeHash(t *testing.T) {
 	pos := StartingPosition()
-	want := uint64(7484279522850932296)
+	want := uint64(14802051004317534813)
 	got := ZobristTable.ComputeHash(&pos)
 
 	if got != want {

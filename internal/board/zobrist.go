@@ -9,7 +9,7 @@ var ZobristTable = NewZobrist(random.NewPRNG(zobristSeed))
 
 type zobrist struct {
 	piece     [12][64]uint64
-	castling  [16]uint64
+	castling  [2][8]uint64
 	enPassant [8]uint64
 	stm       uint64
 }
@@ -24,11 +24,13 @@ func NewZobrist(rng *random.PRNG) *zobrist {
 			}
 		}
 	}
-	for i := range 16 {
-		z.castling[i] = rng.Next()
+	for color := range NoColor {
+		for file := range 8 {
+			z.castling[color][file] = rng.Next()
+		}
 	}
-	for i := range 8 {
-		z.enPassant[i] = rng.Next()
+	for file := range 8 {
+		z.enPassant[file] = rng.Next()
 	}
 	z.stm = rng.Next()
 	return z
@@ -38,8 +40,8 @@ func (z *zobrist) PieceKey(p Piece, sq Square) uint64 {
 	return z.piece[p][sq]
 }
 
-func (z *zobrist) CastlingKey(cr uint8) uint64 {
-	return z.castling[cr]
+func (z *zobrist) CastlingKey(color Color, file File) uint64 {
+	return z.castling[color][file]
 }
 
 func (z *zobrist) EnPassantKey(file File) uint64 {
@@ -59,7 +61,12 @@ func (z *zobrist) ComputeHash(pos *Position) uint64 {
 		hash ^= z.PieceKey(pos.PieceOn(sq), sq)
 	}
 
-	hash ^= z.CastlingKey(pos.Castling.ToIndex())
+	for right, sq := range pos.Castling {
+		if sq != NoSquare {
+			color := Color(right / 2)
+			hash ^= z.CastlingKey(color, sq.File())
+		}
+	}
 	if pos.EnPassant != NoFile {
 		hash ^= z.EnPassantKey(pos.EnPassant)
 	}

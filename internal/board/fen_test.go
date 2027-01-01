@@ -352,8 +352,8 @@ func TestParseFEN_EnPassant(t *testing.T) {
 		wantErr bool
 	}{
 		{"no en passant", "k7/8/8/8/8/8/8/7K w - - 0 1", false},
-		{"valid en passant square", "k7/8/8/8/8/8/8/7K w - e3 0 1", false},
-		{"valid en passant square rank 6", "k7/8/8/8/8/8/8/7K b - e6 0 1", false},
+		{"valid en passant square", "k7/8/8/8/3pP3/8/8/7K b - e3 0 1", false},
+		{"valid en passant square rank 6", "k7/8/8/3Pp3/8/8/8/7K w - e6 0 1", false},
 		{"invalid square garbage", "k7/8/8/8/8/8/8/7K w - z9 0 1", true},
 		{"invalid square too short", "k7/8/8/8/8/8/8/7K w - e 0 1", true},
 	}

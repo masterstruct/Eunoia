@@ -21,8 +21,11 @@ func TestApplyMoves(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 
-	if got != want {
-		t.Errorf("position mismatch:\ngot:\n%v\nwant: \n%v\n", got, want)
+	if got.FEN() != want.FEN() {
+		t.Errorf("position mismatch:\ngot:  %s\nwant: %s", got.FEN(), want.FEN())
+	}
+	if got.Hash != want.Hash {
+		t.Errorf("hash mismatch:\ngot:  %x\nwant: %x", got.Hash, want.Hash)
 	}
 }
 
