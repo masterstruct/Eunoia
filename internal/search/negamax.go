@@ -263,7 +263,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 				if !improving {
 					lmr++
 				}
-				if isQuiet && !isPV && quietCount >= 4 {
+				if isQuiet && !isPV && quietCount >= lmrQuietRedMinMoves {
 					lmr++
 				}
 			}
