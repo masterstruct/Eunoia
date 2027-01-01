@@ -1,6 +1,9 @@
 package search
 
-import "github.com/masterstruct/Eunoia/internal/board"
+import (
+	"github.com/masterstruct/Eunoia/internal/board"
+	"github.com/masterstruct/Eunoia/internal/tt"
+)
 
 const (
 	MATE int32 = 30000
@@ -35,7 +38,10 @@ func isDefined(score int32) bool {
 	return score >= -MATE && score <= MATE
 }
 
-func scoreToTT(score int32, ply uint16) int16 {
+func scoreToTT(score int32, ply uint16, flag tt.TTFlag) int16 {
+	if flag == tt.None {
+		return int16(score)
+	}
 	if isMating(score) {
 		return int16(score) + int16(ply)
 	}
@@ -45,8 +51,11 @@ func scoreToTT(score int32, ply uint16) int16 {
 	return int16(score)
 }
 
-func scoreFromTT(score int16, ply uint16) int32 {
+func scoreFromTT(score int16, ply uint16, flag tt.TTFlag) int32 {
 	s := int32(score)
+	if flag == tt.None {
+		return s
+	}
 	if isMating(s) {
 		return s - int32(ply)
 	}

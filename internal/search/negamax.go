@@ -67,7 +67,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	if ttHit {
 		ttMove = ttEntry.Move()
 		ttFlag = ttEntry.Flag()
-		ttScore = scoreFromTT(ttEntry.Score(), ply)
+		ttScore = scoreFromTT(ttEntry.Score(), ply, ttFlag)
 		ttDepth = ttEntry.Depth()
 
 		// TT cutoffs
@@ -341,7 +341,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 	}
 
 	if !singularSearch {
-		ss.TT().Store(pos.Hash, bestMove, scoreToTT(bestScore, ply), depth, flag)
+		ss.TT().Store(pos.Hash, bestMove, scoreToTT(bestScore, ply, flag), depth, flag)
 	}
 
 	return bestScore
