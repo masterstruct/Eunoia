@@ -151,6 +151,9 @@ func (mp *MovePicker) genQuiets(pos *board.Position, ss *SearchState) {
 }
 
 func (mp *MovePicker) removeTT(movelist *board.Movelist) {
+	if mp.ttMove == board.NullMove {
+		return
+	}
 	for i := range movelist.Len {
 		if movelist.Moves[i].Move == mp.ttMove {
 			movelist.Remove(i)
