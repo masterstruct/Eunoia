@@ -26,8 +26,7 @@ type Move uint16
 const NullMove Move = 0 // from A1 to A1 - impossible!
 
 const (
-	squareMask Move = 0x3F   // bits 0-5
-	flagMask   Move = 0xF000 // bits 12-15
+	squareMask Move = 0x3F // bits 0-5
 
 	squareBits = 6
 	toShift    = squareBits     // 6
@@ -35,23 +34,27 @@ const (
 )
 
 const (
-	flagNormal     Move = 0x0000
-	flagDoublePush Move = 0x1000
+	flagNormal     uint16 = 0x0
+	flagDoublePush uint16 = 0x1
 
-	castleMask          Move = 0xE000
-	flagCastlePattern   Move = 0x2000
-	flagCastleQueenside Move = 0x2000
-	flagCastleKingside  Move = 0x3000
+	castleMask          uint16 = 0xE
+	flagCastlePattern   uint16 = 0x2
+	flagCastleQueenside uint16 = 0x2
+	flagCastleKingside  uint16 = 0x3
 
-	flagCapture   Move = 0x8000
-	flagEnPassant Move = 0x9000
+	flagCapture   uint16 = 0x8
+	flagEnPassant uint16 = 0x9
 
-	flagPromo       Move = 0x4000
-	flagPromoKnight Move = 0x4000
-	flagPromoBishop Move = 0x5000
-	flagPromoRook   Move = 0x6000
-	flagPromoQueen  Move = 0x7000
+	flagPromo       uint16 = 0x4
+	flagPromoKnight uint16 = 0x4
+	flagPromoBishop uint16 = 0x5
+	flagPromoRook   uint16 = 0x6
+	flagPromoQueen  uint16 = 0x7
 )
+
+func (m Move) Flag() uint16 {
+	return uint16(m) >> flagShift
+}
 
 type ScoredMove struct {
 	Move  Move
@@ -62,11 +65,11 @@ func (m Move) Score(score int32) ScoredMove {
 	return ScoredMove{Move: m, Score: score}
 }
 
-func newMove(from, to Square, flags Move) Move {
-	return flags | Move(to)<<toShift | Move(from)
+func newMove(from, to Square, flag uint16) Move {
+	return Move(flag<<flagShift) | Move(to)<<toShift | Move(from)
 }
 
-func promoFlag(pt PieceType) Move {
+func promoFlag(pt PieceType) uint16 {
 	switch pt {
 	case Knight:
 		return flagPromoKnight
@@ -121,15 +124,15 @@ func (m Move) To() Square {
 }
 
 func (m Move) IsCapture() bool {
-	return (m & flagCapture) != 0
+	return m.Flag()&flagCapture != 0
 }
 
 func (m Move) IsPromo() bool {
-	return (m & flagPromo) != 0
+	return m.Flag()&flagPromo != 0
 }
 
 func (m Move) Promo() PieceType {
-	switch (m & flagMask) &^ flagCapture {
+	switch m.Flag() &^ flagCapture {
 	case flagPromoKnight:
 		return Knight
 	case flagPromoBishop:
@@ -145,27 +148,27 @@ func (m Move) Promo() PieceType {
 
 func (m Move) IsCastle() bool {
 	// grab last 3 bits and compare them to 001
-	return (m & castleMask) == flagCastlePattern
+	return m.Flag()&castleMask == flagCastlePattern
 }
 
 func (m Move) IsKingsideCastle() bool {
-	return (m & flagMask) == flagCastleKingside
+	return m.Flag() == flagCastleKingside
 }
 
 func (m Move) IsEnPassant() bool {
-	return (m & flagMask) == flagEnPassant
+	return m.Flag() == flagEnPassant
 }
 
 func (m Move) IsDoublePush() bool {
-	return (m & flagMask) == flagDoublePush
+	return m.Flag() == flagDoublePush
 }
 
 func (m Move) IsNormal() bool {
-	return (m & flagMask) == flagNormal
+	return m.Flag() == flagNormal
 }
 
 func (m Move) IsNoisy() bool {
-	return m.IsCapture() || m&0x7000 == flagPromoQueen
+	return m.IsCapture() || m.Flag()&0x7 == flagPromoQueen
 }
 
 func (pos *Position) Attacker(move Move) PieceType {
@@ -214,12 +217,4 @@ func FischerRandomToStandardCastling(move Move) Square {
 	default:
 		return NoSquare
 	}
-}
-
-func (m Move) Raw() uint16 {
-	return uint16(m)
-}
-
-func (m Move) RawFlags() uint16 {
-	return m.Raw() >> flagShift
 }
