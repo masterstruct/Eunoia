@@ -59,6 +59,10 @@ func (bb *Bitboard) ClearBit(sq Square) {
 	*bb &^= sq.Bit()
 }
 
+func (bb *Bitboard) ToggleBit(sq Square) {
+	*bb ^= sq.Bit()
+}
+
 func (bb Bitboard) IsBitSet(sq Square) bool {
 	return !(bb & sq.Bit()).IsEmpty()
 }

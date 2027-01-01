@@ -145,3 +145,28 @@ func (pos *Position) MakeNullMove() {
 	pos.Threats = pos.calculateThreats(pos.SideToMove)
 	pos.Checkers = pos.calculateCheckers(pos.SideToMove)
 }
+
+func (pos *Position) toggleSquare(sq Square, piece Piece, color Color) {
+	pt := piece.Type()
+	pos.Pieces[pt].ToggleBit(sq)
+	pos.Colors[color].ToggleBit(sq)
+
+	key := ZobristTable.PieceKey(piece, sq)
+	pos.Hash ^= key
+
+	switch pt {
+	case Pawn:
+		pos.PawnHash ^= key
+	case Knight, Bishop:
+		pos.MinorHash ^= key
+	case Rook, Queen:
+		pos.MajorHash ^= key
+	case King:
+		pos.MinorHash ^= key
+		pos.MajorHash ^= key
+	}
+
+	if pt != Pawn {
+		pos.NonPawnHash[color] ^= key
+	}
+}
