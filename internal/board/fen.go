@@ -142,7 +142,7 @@ func ParseFEN(fen string) (Position, error) {
 		pos.Ply = FullmovesToPly(uint16(fullmoves), pos.SideToMove)
 	}
 
-	pos.Hash = ZobristTable.ComputeHash(&pos)
+	pos.Hash = ZobristTable.ComputeHashes(&pos)
 	pos.Threats = pos.calculateThreats(pos.SideToMove)
 	pos.Checkers = pos.calculateCheckers(pos.SideToMove)
 	pos.Pinned = pos.calculateBothPinned()

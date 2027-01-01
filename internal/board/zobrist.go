@@ -52,13 +52,36 @@ func (z *zobrist) SideToMoveKey() uint64 {
 	return z.stm
 }
 
-func (z *zobrist) ComputeHash(pos *Position) uint64 {
+func (z *zobrist) ComputeHashes(pos *Position) uint64 {
 	var hash uint64
+	pos.PawnHash = 0
+	pos.MinorHash = 0
+	pos.MajorHash = 0
+	pos.NonPawnHash = [2]uint64{}
 
 	occ := pos.Occ()
 	for !occ.IsEmpty() {
 		sq := occ.PopLSB()
-		hash ^= z.PieceKey(pos.PieceOn(sq), sq)
+		piece := pos.PieceOn(sq)
+		key := z.PieceKey(piece, sq)
+
+		hash ^= key
+
+		switch piece.Type() {
+		case Pawn:
+			pos.PawnHash ^= key
+		case Knight, Bishop:
+			pos.MinorHash ^= key
+		case Rook, Queen:
+			pos.MajorHash ^= key
+		case King:
+			pos.MinorHash ^= key
+			pos.MajorHash ^= key
+		}
+
+		if piece.Type() != Pawn {
+			pos.NonPawnHash[piece.Color()] ^= key
+		}
 	}
 
 	for right, sq := range pos.Castling {

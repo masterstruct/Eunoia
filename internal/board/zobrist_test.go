@@ -5,7 +5,7 @@ import "testing"
 func TestComputeHash(t *testing.T) {
 	pos := StartingPosition()
 	want := uint64(14802051004317534813)
-	got := ZobristTable.ComputeHash(&pos)
+	got := ZobristTable.ComputeHashes(&pos)
 
 	if got != want {
 		t.Fatalf("got %d want %d", got, want)
@@ -40,7 +40,7 @@ func walkAndVerifyHash(t *testing.T, pos Position, depth int, checked *int) {
 		newPos := pos
 		newPos.Make(movelist.Moves[i].Move)
 
-		want := ZobristTable.ComputeHash(&newPos)
+		want := ZobristTable.ComputeHashes(&newPos)
 		if newPos.Hash != want {
 			t.Errorf("move %v depth %d: incremental hash %d, computed hash %d", movelist.Moves[i], depth, newPos.Hash, want)
 		}
