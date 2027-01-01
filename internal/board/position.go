@@ -7,19 +7,25 @@ type Bitboards struct {
 
 type Position struct {
 	Bitboards
-	Board         [64]Piece
-	SideToMove    Color
-	Castling      Castling
-	EnPassant     Square
-	HalfmoveClock uint8
-	Chess960      bool
-	Ply           uint16
-	Hash          uint64
-	KingSq        [2]Square
+	Board [64]Piece
+
+	Hash,
+	PawnHash,
+	MinorHash,
+	MajorHash uint64
+	NonPawnHash [2]uint64
 
 	Threats  Bitboard
 	Checkers Bitboard
 	Pinned   [2]Bitboard
+
+	Ply           uint16
+	HalfmoveClock uint8
+	EnPassant     Square
+	KingSq        [2]Square
+	Castling      Castling
+	SideToMove    Color
+	Chess960      bool
 }
 
 func (pos *Position) Us() Bitboard {
