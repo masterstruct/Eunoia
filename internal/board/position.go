@@ -91,18 +91,6 @@ func (pos *Position) PieceOn(sq Square) Piece {
 	return pos.Board[sq]
 }
 
-func (pos *Position) setEnPassant(file File) {
-	// clear old en passant file
-	if pos.EnPassant != NoFile {
-		pos.Hash ^= ZobristTable.EnPassantKey(pos.EnPassant)
-	}
-	// set new one
-	pos.EnPassant = file
-	if file != NoFile {
-		pos.Hash ^= ZobristTable.EnPassantKey(file)
-	}
-}
-
 func (pos *Position) EnPassantSq() Square {
 	if pos.EnPassant == NoFile {
 		return NoSquare

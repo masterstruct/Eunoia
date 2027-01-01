@@ -1,131 +1,107 @@
 package board
 
 func (pos *Position) Make(move Move) {
+	stm := pos.SideToMove
+	nstm := stm.Opponent()
 	from, to := move.From(), move.To()
 	piece := pos.PieceOn(from)
 	pieceType := piece.Type()
-	capturedPiece := pos.PieceOn(to)
-	stm := pos.SideToMove
-	nstm := stm.Opponent()
+	victim := pos.PieceOn(to)
+	flag := move.Flag()
 
-	isPromo := move.IsPromo()
-	isEnPassant := move.IsEnPassant()
-	isCapture := move.IsCapture()
-	isCastle := move.IsCastle()
-
-	hash := pos.Hash
-
-	// remove existing castling rights and re-apply them at the end
-	hash ^= ZobristTable.CastlingKey(pos.Castling.ToIndex())
-
-	pos.HalfmoveClock++
-	oldEnPassantSq := pos.EnPassant
-	if oldEnPassantSq != NoSquare {
-		pos.EnPassant = NoSquare
-		hash ^= ZobristTable.EnPassantKey(oldEnPassantSq.File())
-	}
-
-	pos.RemovePiece(from)
-	hash ^= ZobristTable.PieceKey(piece, from)
-	pos.RemovePiece(to)
-
-	if !isCastle {
-		epSquare := to - (16*Square(stm) - 8)
-		if isEnPassant {
-			pos.RemovePiece(epSquare)
-			hash ^= ZobristTable.PieceKey(NewPiece(Pawn, nstm), epSquare)
-		} else if isCapture {
-			hash ^= ZobristTable.PieceKey(capturedPiece, to)
-		}
-
-		if isPromo {
-			p := NewPiece(move.Promo(), stm)
-			pos.PlacePiece(p, to)
-			hash ^= ZobristTable.PieceKey(p, to)
-		} else {
-			pos.PlacePiece(piece, to)
-			hash ^= ZobristTable.PieceKey(piece, to)
-		}
-
-		// rook move - remove castling rights
-		if pieceType == Rook {
-			ok, sq := pos.Castling.HasSquare(from)
-			if ok {
-				pos.Castling.Remove(sq)
-			}
-		}
-
-		// rook captured - remove castling rights
-		if isCapture && capturedPiece.Type() == Rook {
-			ok, sq := pos.Castling.HasSquare(to)
-			if ok {
-				pos.Castling.Remove(sq)
-			}
-		}
-
-		if isCapture || pieceType == Pawn {
-			pos.HalfmoveClock = 0
-		}
-
-		if move.IsDoublePush() {
-			themPawns := pos.Pawns(nstm)
-			if (to.File() != FileA && themPawns.IsBitSet(to.Left())) ||
-				(to.File() != FileH && themPawns.IsBitSet(to.Right())) {
-				pos.EnPassant = epSquare
-				hash ^= ZobristTable.EnPassantKey(epSquare.File())
-			}
-		}
-
-		// king moved - remove castling rights
-		if pieceType == King {
-			pos.KingSq[stm] = to
-			pos.Castling.Clear(stm)
-		}
-	} else {
-		// castle - move pieces
-
-		// remove rook
-		hash ^= ZobristTable.PieceKey(NewPiece(Rook, stm), to)
-		pos.Castling.Clear(stm)
-
-		if stm == Black {
-			if move.IsKingsideCastle() {
-				pos.PlacePiece(BlackKing, G8)
-				hash ^= ZobristTable.PieceKey(BlackKing, G8)
-				pos.PlacePiece(BlackRook, F8)
-				hash ^= ZobristTable.PieceKey(BlackRook, F8)
-				pos.KingSq[Black] = G8
-			} else {
-				pos.PlacePiece(BlackKing, C8)
-				hash ^= ZobristTable.PieceKey(BlackKing, C8)
-				pos.PlacePiece(BlackRook, D8)
-				hash ^= ZobristTable.PieceKey(BlackRook, D8)
-				pos.KingSq[Black] = C8
-			}
-		} else {
-			if move.IsKingsideCastle() {
-				pos.PlacePiece(WhiteKing, G1)
-				hash ^= ZobristTable.PieceKey(WhiteKing, G1)
-				pos.PlacePiece(WhiteRook, F1)
-				hash ^= ZobristTable.PieceKey(WhiteRook, F1)
-				pos.KingSq[White] = G1
-			} else {
-				pos.PlacePiece(WhiteKing, C1)
-				hash ^= ZobristTable.PieceKey(WhiteKing, C1)
-				pos.PlacePiece(WhiteRook, D1)
-				hash ^= ZobristTable.PieceKey(WhiteRook, D1)
-				pos.KingSq[White] = C1
-			}
-		}
-	}
-
-	pos.SideToMove = nstm
-	hash ^= ZobristTable.SideToMoveKey()
 	pos.Ply++
+	pos.HalfmoveClock++
+	pos.setEnPassant(NoFile)
 
-	// re-apply castling rights
-	hash ^= ZobristTable.CastlingKey(pos.Castling.ToIndex())
-	pos.Hash = hash
+	if pieceType == Pawn || flag&flagCapture != 0 {
+		pos.HalfmoveClock = 0
+	}
+
+	switch flag {
+	case flagNormal:
+		pos.removeCastlingRight(stm, from)
+
+		pos.toggleSquare(from, piece, stm)
+		pos.toggleSquare(to, piece, stm)
+		pos.Board[from] = NoPiece
+		pos.Board[to] = piece
+
+	case flagDoublePush:
+		pos.toggleSquare(from, piece, stm)
+		pos.toggleSquare(to, piece, stm)
+		pos.Board[from] = NoPiece
+		pos.Board[to] = piece
+
+		targetRank := Rank3
+		if nstm == White {
+			targetRank = Rank6
+		}
+		target := NewSquare(to.File(), targetRank)
+		attackers := pos.Pawns(nstm) & PawnAttacks[stm][target]
+		if !attackers.IsEmpty() && !pos.Occ().IsBitSet(target) {
+			pos.setEnPassant(to.File())
+		}
+
+	case flagCapture:
+		pos.removeCastlingRight(stm, from)
+		pos.removeCastlingRight(nstm, to)
+
+		pos.toggleSquare(from, piece, stm)
+		pos.toggleSquare(to, victim, nstm)
+		pos.toggleSquare(to, piece, stm)
+
+		pos.Board[from] = NoPiece
+		pos.Board[to] = piece
+
+	case flagEnPassant:
+		capturedSq := NewSquare(to.File(), from.Rank())
+		capturedPawn := NewPiece(Pawn, nstm)
+
+		pos.toggleSquare(from, piece, stm)
+		pos.toggleSquare(to, piece, stm)
+		pos.toggleSquare(capturedSq, capturedPawn, nstm)
+
+		pos.Board[from] = NoPiece
+		pos.Board[to] = piece
+		pos.Board[capturedSq] = NoPiece
+
+	case flagCastleQueenside, flagCastleKingside:
+		kingTo, rookTo := castleTargets(stm, flag == flagCastleKingside)
+		rook := NewPiece(Rook, stm)
+
+		pos.toggleSquare(to, rook, stm)
+		pos.toggleSquare(rookTo, rook, stm)
+		pos.toggleSquare(from, piece, stm)
+		pos.toggleSquare(kingTo, piece, stm)
+
+		pos.Board[to] = NoPiece
+		pos.Board[from] = NoPiece
+		pos.Board[rookTo] = rook
+		pos.Board[kingTo] = piece
+		pos.removeCastlingRight(stm, from)
+		pos.KingSq[stm] = kingTo
+	}
+
+	if move.IsPromo() {
+		promo := NewPiece(move.Promo(), stm)
+
+		pos.toggleSquare(from, piece, stm)
+		if victim != NoPiece {
+			pos.removeCastlingRight(nstm, to)
+			pos.toggleSquare(to, victim, nstm)
+		}
+
+		pos.toggleSquare(to, promo, stm)
+		pos.Board[from] = NoPiece
+		pos.Board[to] = promo
+	}
+
+	if pieceType == King && !move.IsCastle() {
+		pos.KingSq[stm] = to
+	}
+
+	pos.SideToMove = pos.SideToMove.Opponent()
+	pos.Hash ^= ZobristTable.stm
 
 	pos.Threats = pos.calculateThreats(nstm)
 	pos.Checkers = pos.calculateCheckers(nstm)
@@ -133,10 +109,7 @@ func (pos *Position) Make(move Move) {
 }
 
 func (pos *Position) MakeNullMove() {
-	if pos.EnPassant != NoSquare {
-		pos.Hash ^= ZobristTable.EnPassantKey(pos.EnPassant.File())
-		pos.EnPassant = NoSquare
-	}
+	pos.setEnPassant(NoFile)
 
 	pos.SideToMove = pos.SideToMove.Opponent()
 	pos.Hash ^= ZobristTable.SideToMoveKey()
@@ -168,5 +141,17 @@ func (pos *Position) toggleSquare(sq Square, piece Piece, color Color) {
 
 	if pt != Pawn {
 		pos.NonPawnHash[color] ^= key
+	}
+}
+
+func (pos *Position) setEnPassant(file File) {
+	// clear old en passant file
+	if pos.EnPassant != NoFile {
+		pos.Hash ^= ZobristTable.EnPassantKey(pos.EnPassant)
+	}
+	// set new one
+	pos.EnPassant = file
+	if file != NoFile {
+		pos.Hash ^= ZobristTable.EnPassantKey(file)
 	}
 }
