@@ -259,7 +259,7 @@ func (ss *SearchState) negamax(pos board.Position, depth int32, ply uint16, alph
 			// late move reductions
 			var lmr int32
 			if depth >= lmrMinDepth && searchedMoves >= lmrMinMoves && isQuiet {
-				lmr = getLMR(newDepth, searchedMoves)
+				lmr = getLMR(newDepth, searchedMoves, isQuiet)
 				if !improving {
 					lmr++
 				}
