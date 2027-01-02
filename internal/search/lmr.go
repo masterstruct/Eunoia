@@ -14,8 +14,8 @@ const (
 
 	lmrQuietBase = 0.99
 	lmrQuietDiv  = 3.14
-	lmrNoisyBase = 0.4
-	lmrNoisyDiv  = 3.5
+	lmrNoisyBase = -0.1
+	lmrNoisyDiv  = 2.4
 )
 
 // [0] - noisy; [1] - quiet
