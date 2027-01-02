@@ -12,10 +12,10 @@ const (
 
 	lmrQuietRedMinMoves = 4
 
-	lmrQuietBase  = 0.94
-	lmrQuietScale = 0.45
-	lmrNoisyBase  = 0.4
-	lmrNoisyScale = 0.28
+	lmrQuietBase = 0.99
+	lmrQuietDiv  = 3.14
+	lmrNoisyBase = 0.4
+	lmrNoisyDiv  = 3.5
 )
 
 // [0] - noisy; [1] - quiet
@@ -39,15 +39,15 @@ func initLMRTable() {
 
 func computeLMR(depth, move int, isQuiet bool) int32 {
 	base := lmrNoisyBase
-	scale := lmrNoisyScale
+	div := lmrNoisyDiv
 	if isQuiet {
 		base = lmrQuietBase
-		scale = lmrQuietScale
+		div = lmrQuietDiv
 	}
 	d := float64(depth)
 	m := float64(move)
 
-	return int32(base + scale*math.Log(d)*math.Log(m))
+	return int32(base + math.Log(d)*math.Log(m)/div)
 }
 
 func getLMR(depth, searchedMoves int32, isQuiet bool) int32 {
